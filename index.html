@@ -1,0 +1,2305 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Guía completa de Power BI DAX con Contoso Sales – por Johan Tapia PhD. Aprende relaciones, cardinalidad y medidas DAX paso a paso.">
+<meta name="author" content="Johan Tapia PhD">
+<meta property="og:title" content="Power BI DAX — Guía Completa por Johan Tapia PhD">
+<meta property="og:description" content="Aprende Power BI DAX desde cero con el proyecto Contoso Sales. Incluye relaciones, cardinalidad, medidas y dashboard.">
+<title>Power BI DAX · Johan Tapia PhD</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<!-- Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   DESIGN TOKENS & RESET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+:root {
+  --c-bg:       #f8fafc;
+  --c-surface:  #ffffff;
+  --c-border:   #e2e8f0;
+  --c-text:     #1e293b;
+  --c-muted:    #64748b;
+  --c-accent:   #0078d4;
+  --c-accent2:  #106ebe;
+  --c-green:    #16a34a;
+  --c-yellow:   #d97706;
+  --c-red:      #dc2626;
+  --c-purple:   #7c3aed;
+  --c-orange:   #ea580c;
+  --c-grad:     linear-gradient(135deg,#0078d4 0%,#106ebe 50%,#004b8d 100%);
+  --shadow-sm:  0 1px 3px rgba(0,0,0,.08);
+  --shadow-md:  0 4px 16px rgba(0,0,0,.10);
+  --shadow-lg:  0 8px 32px rgba(0,0,0,.14);
+  --r:          12px;
+  --r-sm:       8px;
+  --transition: .25s cubic-bezier(.4,0,.2,1);
+}
+[data-theme="dark"] {
+  --c-bg:      #0f172a;
+  --c-surface: #1e293b;
+  --c-border:  #334155;
+  --c-text:    #f1f5f9;
+  --c-muted:   #94a3b8;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.3);
+  --shadow-md: 0 4px 16px rgba(0,0,0,.4);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,.5);
+}
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; font-size:16px; }
+body { font-family:'Inter',sans-serif; background:var(--c-bg); color:var(--c-text);
+       transition:background var(--transition),color var(--transition); line-height:1.6; }
+a { color:var(--c-accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+img { max-width:100%; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SCROLL PROGRESS BAR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#progress-bar {
+  position:fixed; top:0; left:0; height:3px; width:0%;
+  background:linear-gradient(90deg,#0078d4,#50c8ff); z-index:9999;
+  transition:width .1s;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   TOPBAR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.topbar {
+  position:fixed; top:3px; left:0; right:0; z-index:900;
+  background:rgba(255,255,255,.85); backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--c-border);
+  display:flex; align-items:center; padding:0 24px; height:56px; gap:10px;
+  transition:background var(--transition);
+}
+[data-theme="dark"] .topbar { background:rgba(15,23,42,.88); }
+.topbar-logo { display:flex; align-items:center; gap:8px; font-weight:800; font-size:15px; color:var(--c-accent); }
+.topbar-logo i { font-size:20px; }
+.topbar-nav { display:flex; gap:4px; margin-left:16px; overflow-x:auto; scrollbar-width:none; }
+.topbar-nav a { padding:5px 12px; border-radius:20px; font-size:12px; font-weight:600;
+                color:var(--c-muted); white-space:nowrap; transition:var(--transition); }
+.topbar-nav a:hover, .topbar-nav a.active { background:var(--c-accent); color:white; text-decoration:none; }
+.topbar-actions { margin-left:auto; display:flex; gap:8px; align-items:center; }
+.btn-icon { background:var(--c-surface); border:1px solid var(--c-border); color:var(--c-text);
+            width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+            cursor:pointer; font-size:15px; transition:var(--transition); }
+.btn-icon:hover { background:var(--c-accent); color:white; border-color:var(--c-accent); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   HERO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.hero {
+  background:var(--c-grad);
+  padding:120px 24px 80px;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+}
+.hero::before {
+  content:'';
+  position:absolute; inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") repeat;
+}
+.hero-badge {
+  display:inline-flex; align-items:center; gap:6px;
+  background:rgba(255,255,255,.15); backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.25); color:white;
+  padding:6px 16px; border-radius:20px; font-size:12px; font-weight:600;
+  margin-bottom:20px; letter-spacing:.5px;
+}
+.hero h1 {
+  font-size:clamp(2rem,5vw,3.5rem); font-weight:900; color:white;
+  line-height:1.15; margin-bottom:16px;
+  text-shadow:0 2px 20px rgba(0,0,0,.2);
+}
+.hero h1 span { color:#50c8ff; }
+.hero p { font-size:1.1rem; color:rgba(255,255,255,.85); max-width:600px; margin:0 auto 32px; }
+.hero-btns { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+.btn {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:12px 24px; border-radius:8px; font-weight:700; font-size:14px;
+  cursor:pointer; border:none; transition:var(--transition); text-decoration:none;
+}
+.btn-primary { background:white; color:var(--c-accent); box-shadow:0 4px 14px rgba(0,0,0,.25); }
+.btn-primary:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,.3); color:var(--c-accent2); text-decoration:none; }
+.btn-outline { background:transparent; color:white; border:2px solid rgba(255,255,255,.5); }
+.btn-outline:hover { background:rgba(255,255,255,.15); border-color:white; text-decoration:none; color:white; }
+.btn-download { background:linear-gradient(135deg,#16a34a,#15803d); color:white; box-shadow:0 4px 14px rgba(22,163,74,.4); }
+.btn-download:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(22,163,74,.5); text-decoration:none; color:white; }
+
+/* Author card */
+.author-card {
+  display:inline-flex; align-items:center; gap:12px;
+  background:rgba(255,255,255,.12); backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.2); border-radius:50px;
+  padding:8px 20px 8px 8px; margin-bottom:28px; color:white;
+}
+.author-avatar {
+  width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,#50c8ff,#0078d4);
+  display:flex; align-items:center; justify-content:center; font-weight:800; font-size:16px;
+}
+.author-info { text-align:left; }
+.author-name { font-weight:700; font-size:14px; line-height:1.2; }
+.author-title { font-size:11px; opacity:.8; }
+.author-linkedin { width:28px; height:28px; background:#0a66c2; border-radius:6px;
+                   display:flex; align-items:center; justify-content:center; color:white;
+                   font-size:14px; margin-left:4px; transition:var(--transition); }
+.author-linkedin:hover { transform:scale(1.1); text-decoration:none; color:white; }
+
+/* stats strip */
+.stats-strip {
+  background:var(--c-surface); border-bottom:1px solid var(--c-border);
+  padding:20px 24px; display:flex; justify-content:center; gap:40px; flex-wrap:wrap;
+}
+.stat-item { text-align:center; }
+.stat-num { font-size:1.8rem; font-weight:800; color:var(--c-accent); line-height:1; }
+.stat-lbl { font-size:11px; font-weight:600; color:var(--c-muted); text-transform:uppercase; letter-spacing:.5px; margin-top:2px; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   LAYOUT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.main-layout { display:grid; grid-template-columns:240px 1fr; max-width:1200px; margin:0 auto; padding:32px 16px; gap:32px; }
+@media(max-width:900px){ .main-layout{ grid-template-columns:1fr; } .sidebar{ display:none; } }
+
+/* Sidebar */
+.sidebar { position:sticky; top:80px; height:fit-content; }
+.toc { background:var(--c-surface); border:1px solid var(--c-border); border-radius:var(--r); padding:20px; box-shadow:var(--shadow-sm); }
+.toc h3 { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--c-muted); margin-bottom:14px; }
+.toc-item { display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:6px;
+            font-size:13px; font-weight:500; color:var(--c-muted); cursor:pointer;
+            transition:var(--transition); text-decoration:none; }
+.toc-item:hover, .toc-item.active { background:var(--c-accent); color:white; text-decoration:none; }
+.toc-item i { width:16px; text-align:center; font-size:12px; }
+.toc-sep { height:1px; background:var(--c-border); margin:8px 0; }
+.ms-links { background:var(--c-surface); border:1px solid var(--c-border); border-radius:var(--r); padding:18px; margin-top:16px; box-shadow:var(--shadow-sm); }
+.ms-links h3 { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--c-muted); margin-bottom:12px; }
+.ms-link { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:6px;
+           font-size:12px; color:var(--c-muted); text-decoration:none; transition:var(--transition); }
+.ms-link:hover { background:#eff6ff; color:var(--c-accent); text-decoration:none; }
+[data-theme="dark"] .ms-link:hover { background:#1e3a5f; }
+.ms-link i { width:16px; text-align:center; font-size:13px; color:var(--c-accent); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CONTENT SECTIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.content { min-width:0; }
+.section { margin-bottom:48px; opacity:0; transform:translateY(20px); transition:opacity .5s,transform .5s; }
+.section.visible { opacity:1; transform:none; }
+
+.section-head {
+  display:flex; align-items:center; gap:14px; margin-bottom:24px;
+  padding-bottom:16px; border-bottom:2px solid var(--c-border);
+}
+.section-num {
+  width:42px; height:42px; border-radius:50%; background:var(--c-grad);
+  color:white; display:flex; align-items:center; justify-content:center;
+  font-weight:800; font-size:17px; flex-shrink:0;
+}
+.section-head h2 { font-size:1.35rem; font-weight:800; color:var(--c-text); }
+.section-head p  { font-size:13px; color:var(--c-muted); margin-top:2px; }
+.section-badge { margin-left:auto; padding:4px 12px; border-radius:12px; font-size:11px; font-weight:700; white-space:nowrap; }
+.badge-basic   { background:#dbeafe; color:#1e40af; }
+.badge-inter   { background:#fef3c7; color:#92400e; }
+.badge-adv     { background:#fce7f3; color:#9d174d; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CALLOUTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.callout { display:flex; gap:12px; padding:14px 16px; border-radius:var(--r-sm); margin:16px 0; font-size:13.5px; }
+.callout i { font-size:18px; flex-shrink:0; margin-top:1px; }
+.callout-info  { background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; }
+.callout-warn  { background:#fffbeb; border:1px solid #fde68a; color:#92400e; }
+.callout-tip   { background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; }
+.callout-error { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
+[data-theme="dark"] .callout-info  { background:#1e3a5f; border-color:#3b82f6; color:#93c5fd; }
+[data-theme="dark"] .callout-warn  { background:#451a03; border-color:#f59e0b; color:#fde68a; }
+[data-theme="dark"] .callout-tip   { background:#052e16; border-color:#16a34a; color:#86efac; }
+[data-theme="dark"] .callout-error { background:#450a0a; border-color:#dc2626; color:#fca5a5; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   TABLES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.table-wrap { overflow-x:auto; border-radius:var(--r-sm); border:1px solid var(--c-border); margin:16px 0; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead tr { background:var(--c-accent); color:white; }
+th { padding:10px 14px; text-align:left; font-weight:600; font-size:12px; letter-spacing:.3px; }
+td { padding:9px 14px; border-bottom:1px solid var(--c-border); vertical-align:top; }
+tbody tr:last-child td { border-bottom:none; }
+tbody tr:hover td { background:var(--c-bg); }
+code { font-family:'Fira Code',monospace; font-size:12px; background:var(--c-bg); padding:2px 6px; border-radius:4px; color:var(--c-accent); border:1px solid var(--c-border); }
+[data-theme="dark"] code { background:#0f172a; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SCHEMA DIAGRAM (CSS ONLY)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.schema-wrap { overflow-x:auto; padding:8px 0; }
+.schema { display:grid; grid-template-columns:160px 50px 190px 50px 160px;
+          grid-template-rows:auto 20px auto 20px auto;
+          align-items:center; justify-items:center; gap:0; min-width:640px; }
+.dim-node {
+  background:var(--c-surface); border:2px solid #43a047;
+  border-radius:10px; padding:12px 14px; width:155px;
+  box-shadow:var(--shadow-sm); transition:var(--transition);
+}
+.dim-node:hover { transform:translateY(-3px); box-shadow:var(--shadow-md); border-color:var(--c-accent); }
+.dim-title { font-weight:700; font-size:13px; color:#1b5e20; margin-bottom:6px; }
+[data-theme="dark"] .dim-title { color:#86efac; }
+.dim-key { font-size:11px; color:var(--c-muted); font-family:'Fira Code',monospace; }
+.dim-key .pk { color:var(--c-accent); font-weight:600; }
+.fact-node {
+  background:linear-gradient(135deg,#fff9e6,#fffbf0); border:3px solid var(--c-yellow);
+  border-radius:12px; padding:16px; width:185px; grid-column:3; grid-row:3;
+  box-shadow:var(--shadow-md); text-align:center; transition:var(--transition);
+}
+[data-theme="dark"] .fact-node { background:linear-gradient(135deg,#1c1500,#261c00); }
+.fact-node:hover { transform:scale(1.03); box-shadow:var(--shadow-lg); }
+.fact-title { font-weight:800; font-size:15px; color:#92400e; margin-bottom:8px; }
+[data-theme="dark"] .fact-title { color:#fde68a; }
+.fact-field { font-size:11px; font-family:'Fira Code',monospace; color:var(--c-muted); text-align:left; line-height:1.9; }
+.fact-field .fk { color:var(--c-red); }
+.fact-field .metric { color:var(--c-green); }
+.connector {
+  font-size:11px; font-weight:700; color:var(--c-accent);
+  background:var(--c-surface); border:1px solid var(--c-border);
+  padding:4px 8px; border-radius:6px; text-align:center; white-space:nowrap;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   STEPS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.steps { counter-reset:step; }
+.step {
+  display:flex; gap:16px; margin-bottom:20px; padding:16px 18px;
+  background:var(--c-surface); border-radius:var(--r-sm);
+  border:1px solid var(--c-border); box-shadow:var(--shadow-sm);
+  transition:var(--transition);
+}
+.step:hover { border-color:var(--c-accent); box-shadow:var(--shadow-md); transform:translateX(4px); }
+.step-num {
+  counter-increment:step;
+  width:34px; height:34px; border-radius:50%; background:var(--c-accent);
+  color:white; display:flex; align-items:center; justify-content:center;
+  font-weight:800; font-size:14px; flex-shrink:0;
+}
+.step h4 { font-size:14px; font-weight:700; color:var(--c-text); margin-bottom:5px; }
+.step p  { font-size:13px; color:var(--c-muted); line-height:1.6; }
+.step .tag-row { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.tag { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:10px; font-size:11px; font-weight:700; }
+.tag-blue   { background:#dbeafe; color:#1e40af; }
+.tag-green  { background:#dcfce7; color:#166534; }
+.tag-orange { background:#ffedd5; color:#9a3412; }
+.tag-purple { background:#ede9fe; color:#5b21b6; }
+[data-theme="dark"] .tag-blue   { background:#1e3a5f; color:#93c5fd; }
+[data-theme="dark"] .tag-green  { background:#052e16; color:#86efac; }
+[data-theme="dark"] .tag-orange { background:#431407; color:#fed7aa; }
+[data-theme="dark"] .tag-purple { background:#2e1065; color:#c4b5fd; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CODE BLOCKS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.code-wrap { position:relative; margin:14px 0; }
+.code-header {
+  display:flex; align-items:center; justify-content:space-between;
+  background:#161b2e; padding:9px 16px; border-radius:8px 8px 0 0;
+  font-size:11px; font-weight:600; color:#64748b; letter-spacing:.5px;
+}
+.code-header .lang-badge { display:flex; align-items:center; gap:6px; }
+.code-header .lang-badge i { color:#50c8ff; }
+.copy-btn {
+  background:rgba(255,255,255,.08); border:none; color:#94a3b8; padding:4px 10px;
+  border-radius:5px; font-size:11px; cursor:pointer; font-family:'Inter',sans-serif;
+  font-weight:600; transition:var(--transition); display:flex; align-items:center; gap:5px;
+}
+.copy-btn:hover { background:rgba(255,255,255,.18); color:white; }
+.copy-btn.copied { background:rgba(22,163,74,.25); color:#86efac; }
+pre {
+  background:#0d1117; padding:18px; border-radius:0 0 8px 8px; overflow-x:auto;
+  font-family:'Fira Code',monospace; font-size:13px; line-height:1.9;
+  border:1px solid #1e2740; border-top:none; margin:0;
+}
+.kw   { color:#ff79c6; }
+.fn   { color:#50fa7b; }
+.tbl  { color:#8be9fd; }
+.col  { color:#f1fa8c; }
+.str  { color:#f1fa8c; }
+.num  { color:#bd93f9; }
+.cmt  { color:#6272a4; font-style:italic; }
+.med  { color:#50fa7b; font-style:italic; }
+.op   { color:#f8f8f2; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   MEASURE CARDS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.measure-card {
+  background:var(--c-surface); border:1px solid var(--c-border); border-radius:var(--r);
+  overflow:hidden; margin-bottom:20px; box-shadow:var(--shadow-sm); transition:var(--transition);
+}
+.measure-card:hover { box-shadow:var(--shadow-md); }
+.measure-head {
+  padding:12px 18px; display:flex; align-items:center; gap:10px;
+  background:linear-gradient(135deg,var(--c-accent),var(--c-accent2));
+  color:white;
+}
+.measure-head .icon { font-size:22px; }
+.measure-head h3 { font-size:15px; font-weight:700; }
+.measure-head .tags { margin-left:auto; display:flex; gap:6px; }
+.m-tag { background:rgba(255,255,255,.2); padding:2px 8px; border-radius:8px; font-size:10px; font-weight:700; }
+.measure-body { padding:14px 18px 16px; }
+.measure-desc { font-size:13px; color:var(--c-muted); margin-bottom:10px; line-height:1.6; }
+.measure-body .lbl { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--c-muted); margin-bottom:4px; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CARDINALITY CARDS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
+.card {
+  background:var(--c-surface); border:2px solid var(--c-border); border-radius:var(--r);
+  padding:18px; transition:var(--transition);
+}
+.card:hover { transform:translateY(-4px); box-shadow:var(--shadow-md); }
+.card.green  { border-color:#43a047; }
+.card.blue   { border-color:var(--c-accent); }
+.card.orange { border-color:var(--c-orange); }
+.card-symbol { font-size:2.2rem; font-weight:900; margin-bottom:8px; }
+.card h4 { font-size:14px; font-weight:700; margin-bottom:6px; }
+.card p  { font-size:12px; color:var(--c-muted); line-height:1.5; }
+.card-ex { font-family:'Fira Code',monospace; font-size:11px; background:var(--c-bg);
+           padding:5px 8px; border-radius:5px; margin-top:8px; color:var(--c-text); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   VISUAL GRID
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.visual-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px; }
+.v-card {
+  background:var(--c-surface); border:2px solid var(--c-border); border-radius:var(--r);
+  padding:16px 12px; text-align:center; transition:var(--transition); cursor:default;
+}
+.v-card:hover { border-color:var(--c-accent); transform:translateY(-3px); box-shadow:var(--shadow-md); }
+.v-icon { font-size:2rem; margin-bottom:8px; display:block; }
+.v-card h5 { font-size:12px; font-weight:700; color:var(--c-text); margin-bottom:4px; }
+.v-card p  { font-size:11px; color:var(--c-muted); line-height:1.4; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   DOWNLOAD SECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.download-section {
+  background:linear-gradient(135deg,#052e16,#065f46);
+  border-radius:var(--r); padding:28px 28px; margin:32px 0;
+  display:flex; align-items:center; gap:20px; flex-wrap:wrap;
+}
+.download-section .ico { font-size:3.5rem; }
+.download-section h3 { font-size:1.2rem; font-weight:800; color:white; margin-bottom:4px; }
+.download-section p  { font-size:13px; color:rgba(255,255,255,.75); }
+.download-section .btns { margin-left:auto; display:flex; gap:10px; flex-wrap:wrap; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   QUICK REF TABLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.ref-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; margin-top:16px; }
+.ref-card { background:var(--c-surface); border:1px solid var(--c-border); border-radius:var(--r-sm); padding:14px 16px; }
+.ref-card h5 { font-size:12px; font-weight:800; color:var(--c-accent); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px; }
+.ref-row { display:flex; gap:8px; padding:5px 0; border-bottom:1px dashed var(--c-border); font-size:12px; align-items:flex-start; }
+.ref-row:last-child { border-bottom:none; }
+.ref-col { color:var(--c-muted); flex-shrink:0; }
+.ref-desc { color:var(--c-text); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   FOOTER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+footer {
+  background:var(--c-surface); border-top:1px solid var(--c-border);
+  padding:40px 24px 24px; text-align:center;
+  margin-top:60px;
+}
+.footer-author { display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:20px; flex-wrap:wrap; }
+.footer-avatar { width:56px; height:56px; border-radius:50%; background:var(--c-grad);
+                 display:flex; align-items:center; justify-content:center; color:white; font-weight:800; font-size:22px; }
+.footer-name { font-size:1.1rem; font-weight:800; }
+.footer-title { font-size:13px; color:var(--c-muted); }
+.footer-links { display:flex; gap:10px; justify-content:center; margin-bottom:20px; flex-wrap:wrap; }
+.footer-link { display:flex; align-items:center; gap:6px; padding:8px 16px; border-radius:8px;
+               background:var(--c-bg); border:1px solid var(--c-border); font-size:13px; font-weight:600;
+               color:var(--c-text); transition:var(--transition); }
+.footer-link:hover { background:var(--c-accent); color:white; border-color:var(--c-accent); text-decoration:none; }
+.footer-copy { font-size:12px; color:var(--c-muted); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   MISC
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.pill { display:inline-block; padding:2px 9px; border-radius:10px; font-size:11px; font-weight:700; }
+.pill-pk   { background:#dbeafe; color:#1e40af; }
+.pill-fk   { background:#fee2e2; color:#991b1b; }
+.pill-fact { background:#fef9c3; color:#854d0e; }
+.pill-dim  { background:#dcfce7; color:#166534; }
+[data-theme="dark"] .pill-pk  { background:#1e3a5f; color:#93c5fd; }
+[data-theme="dark"] .pill-fk  { background:#450a0a; color:#fca5a5; }
+[data-theme="dark"] .pill-fact{ background:#3b2f00; color:#fde68a; }
+[data-theme="dark"] .pill-dim { background:#052e16; color:#86efac; }
+
+.back-to-top {
+  position:fixed; bottom:24px; right:24px; width:44px; height:44px;
+  background:var(--c-accent); color:white; border-radius:50%; border:none;
+  font-size:18px; cursor:pointer; box-shadow:var(--shadow-md); transition:var(--transition);
+  display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none;
+}
+.back-to-top.show { opacity:1; pointer-events:auto; }
+.back-to-top:hover { transform:translateY(-4px); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   HERO CANVAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#hero-canvas {
+  position:absolute; inset:0; width:100%; height:100%;
+  pointer-events:none; z-index:0;
+}
+.hero > *:not(#hero-canvas) { position:relative; z-index:1; }
+
+/* Reading time pill */
+.reading-time {
+  display:inline-flex; align-items:center; gap:5px;
+  background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.2);
+  color:rgba(255,255,255,.9); padding:4px 12px; border-radius:20px;
+  font-size:11px; font-weight:600; margin-bottom:14px; margin-left:8px;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   MOBILE NAV
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.hamburger {
+  display:none; flex-direction:column; justify-content:center; gap:5px;
+  width:36px; height:36px; cursor:pointer; padding:6px;
+  background:var(--c-surface); border:1px solid var(--c-border);
+  border-radius:8px; transition:var(--transition);
+}
+.hamburger span {
+  display:block; height:2px; width:100%; background:var(--c-text);
+  border-radius:2px; transition:var(--transition);
+}
+.hamburger.open span:nth-child(1) { transform:translateY(7px) rotate(45deg); }
+.hamburger.open span:nth-child(2) { opacity:0; transform:scaleX(0); }
+.hamburger.open span:nth-child(3) { transform:translateY(-7px) rotate(-45deg); }
+@media(max-width:900px){ .hamburger { display:flex; } }
+
+.mobile-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.6);
+  z-index:800; opacity:0; pointer-events:none; transition:opacity .3s;
+}
+.mobile-overlay.show { opacity:1; pointer-events:auto; }
+.mobile-nav {
+  position:fixed; top:0; right:-280px; width:280px; height:100vh;
+  background:var(--c-surface); z-index:850; transition:right .3s cubic-bezier(.4,0,.2,1);
+  padding:80px 20px 30px; overflow-y:auto; box-shadow:-8px 0 32px rgba(0,0,0,.2);
+}
+.mobile-nav.show { right:0; }
+.mobile-nav a {
+  display:flex; align-items:center; gap:10px; padding:12px 16px;
+  border-radius:8px; font-size:14px; font-weight:600; color:var(--c-text);
+  text-decoration:none; transition:var(--transition); margin-bottom:4px;
+}
+.mobile-nav a:hover { background:var(--c-accent); color:white; }
+.mobile-nav-title {
+  font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px;
+  color:var(--c-muted); padding:0 16px 8px; margin-top:12px;
+}
+.mobile-nav-sep { height:1px; background:var(--c-border); margin:12px 0; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   BADGES EXTRA
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.badge-exp  { background:#fce7f3; color:#9d174d; }
+[data-theme="dark"] .badge-basic  { background:#1e3a5f; color:#93c5fd; }
+[data-theme="dark"] .badge-inter  { background:#451a03; color:#fed7aa; }
+[data-theme="dark"] .badge-adv    { background:#2e1065; color:#c4b5fd; }
+[data-theme="dark"] .badge-exp    { background:#4a044e; color:#f0abfc; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CONTEXT DIAGRAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.ctx-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:16px 0; }
+@media(max-width:680px){ .ctx-grid { grid-template-columns:1fr; } }
+.ctx-box {
+  border-radius:var(--r); padding:20px; border:2px solid;
+  position:relative; overflow:hidden;
+}
+.ctx-box.filter { border-color:#0078d4; background:linear-gradient(135deg,#eff6ff,#dbeafe); }
+.ctx-box.row    { border-color:#16a34a; background:linear-gradient(135deg,#f0fdf4,#dcfce7); }
+[data-theme="dark"] .ctx-box.filter { background:linear-gradient(135deg,#0f2340,#1e3a5f); }
+[data-theme="dark"] .ctx-box.row    { background:linear-gradient(135deg,#052e16,#065f46); }
+.ctx-icon { font-size:2.5rem; margin-bottom:10px; display:block; }
+.ctx-box h4 { font-size:15px; font-weight:800; margin-bottom:6px; }
+.ctx-box.filter h4 { color:#1e40af; }
+.ctx-box.row    h4 { color:#166534; }
+[data-theme="dark"] .ctx-box.filter h4 { color:#93c5fd; }
+[data-theme="dark"] .ctx-box.row    h4 { color:#86efac; }
+.ctx-box p { font-size:13px; color:var(--c-muted); line-height:1.6; margin-bottom:10px; }
+.ctx-example {
+  background:rgba(0,0,0,.06); border-radius:6px; padding:8px 12px;
+  font-size:12px; font-family:'Fira Code',monospace; color:var(--c-text);
+  border-left:3px solid currentColor;
+}
+[data-theme="dark"] .ctx-example { background:rgba(255,255,255,.07); }
+.ctx-box.filter .ctx-example { border-color:#0078d4; }
+.ctx-box.row    .ctx-example { border-color:#16a34a; }
+
+/* CALCULATE flow diagram */
+.calc-flow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:16px 0; }
+.cf-box {
+  padding:10px 16px; border-radius:8px; font-size:12px; font-weight:700;
+  text-align:center; min-width:110px; flex:1;
+}
+.cf-arrow { font-size:1.5rem; color:var(--c-muted); flex-shrink:0; }
+.cf-blue   { background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; }
+.cf-purple { background:#ede9fe; color:#5b21b6; border:1px solid #c4b5fd; }
+.cf-green  { background:#dcfce7; color:#166534; border:1px solid #86efac; }
+[data-theme="dark"] .cf-blue   { background:#1e3a5f; color:#93c5fd; border-color:#3b82f6; }
+[data-theme="dark"] .cf-purple { background:#2e1065; color:#c4b5fd; border-color:#7c3aed; }
+[data-theme="dark"] .cf-green  { background:#052e16; color:#86efac; border-color:#16a34a; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   BEST PRACTICES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.bp-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; margin-top:16px; }
+.bp-card {
+  background:var(--c-surface); border:1px solid var(--c-border);
+  border-radius:var(--r); padding:18px; transition:var(--transition);
+  border-top:3px solid var(--c-accent);
+}
+.bp-card:nth-child(2n)  { border-top-color:#16a34a; }
+.bp-card:nth-child(3n)  { border-top-color:#7c3aed; }
+.bp-card:nth-child(4n)  { border-top-color:#ea580c; }
+.bp-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-md); }
+.bp-card h5 { font-size:13px; font-weight:800; margin-bottom:8px; color:var(--c-text); }
+.bp-card p  { font-size:12px; color:var(--c-muted); line-height:1.6; }
+.bp-card .bp-tag { display:inline-block; padding:2px 8px; border-radius:6px; font-size:10px; font-weight:700; margin-top:8px; background:var(--c-bg); color:var(--c-muted); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   KEYBOARD SHORTCUT HINT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.kbd-hint {
+  position:fixed; bottom:80px; right:24px;
+  background:var(--c-surface); border:1px solid var(--c-border);
+  border-radius:var(--r-sm); padding:10px 14px; font-size:11px;
+  color:var(--c-muted); box-shadow:var(--shadow-md); z-index:500;
+  opacity:0; pointer-events:none; transform:translateY(8px);
+  transition:opacity .3s, transform .3s;
+}
+.kbd-hint.show { opacity:1; pointer-events:auto; transform:none; }
+.kbd-hint table { border-collapse:collapse; }
+.kbd-hint td { padding:2px 6px; }
+kbd { background:var(--c-bg); border:1px solid var(--c-border); border-bottom-width:2px;
+      border-radius:4px; padding:1px 6px; font-size:10px; font-weight:700; font-family:'Fira Code',monospace; }
+.btn-icon-sm {
+  background:var(--c-surface); border:1px solid var(--c-border); color:var(--c-muted);
+  width:30px; height:30px; border-radius:50%; display:flex; align-items:center;
+  justify-content:center; cursor:pointer; font-size:13px; transition:var(--transition);
+}
+.btn-icon-sm:hover { background:var(--c-accent); color:white; border-color:var(--c-accent); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   PRINT STYLES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+@media print {
+  .topbar, .sidebar, #progress-bar, .back-to-top, .btn-icon,
+  .kbd-hint, .hamburger, .mobile-nav, .mobile-overlay,
+  #hero-canvas, .hero-btns { display:none !important; }
+  .hero { padding:40px 24px !important; print-color-adjust:exact; }
+  .main-layout { display:block !important; }
+  .section { opacity:1 !important; transform:none !important; page-break-inside:avoid; }
+  body { font-size:13px; }
+  pre { white-space:pre-wrap; font-size:11px; }
+  .code-wrap { page-break-inside:avoid; }
+  a[href]:after { content:" (" attr(href) ")"; font-size:10px; color:#666; }
+  .callout, .card, .step { page-break-inside:avoid; }
+}
+</style>
+</head>
+<body>
+
+<!-- Progress Bar -->
+<div id="progress-bar"></div>
+
+<!-- Top Bar -->
+<nav class="topbar">
+  <div class="topbar-logo"><i class="fas fa-chart-bar"></i> Power BI DAX</div>
+  <div class="topbar-nav">
+    <a href="#tablas" class="topbar-nav-link">📦 Tablas</a>
+    <a href="#cardinalidad" class="topbar-nav-link">🔗 Cardinalidad</a>
+    <a href="#esquema" class="topbar-nav-link">⭐ Esquema</a>
+    <a href="#conectar" class="topbar-nav-link">🔌 Conectar</a>
+    <a href="#medidas" class="topbar-nav-link">🧮 Medidas</a>
+    <a href="#contexto" class="topbar-nav-link">🔍 Contexto</a>
+    <a href="#avanzadas" class="topbar-nav-link">🚀 Avanzado</a>
+    <a href="#dashboard" class="topbar-nav-link">📊 Dashboard</a>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn-icon-sm" id="kbd-toggle" title="Atajos de teclado" aria-label="Keyboard shortcuts"><i class="fas fa-keyboard"></i></button>
+    <button class="btn-icon" id="theme-toggle" title="Cambiar tema (D)" aria-label="Toggle theme">
+      <i class="fas fa-moon"></i>
+    </button>
+    <button class="hamburger" id="hamburger" aria-label="Menú">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- Mobile nav overlay -->
+<div class="mobile-overlay" id="mob-overlay"></div>
+<nav class="mobile-nav" id="mob-nav" aria-label="Navegación móvil">
+  <div class="mobile-nav-title">Contenido</div>
+  <a href="#tablas"      onclick="closeMobileNav()"><i class="fas fa-table" style="color:#0078d4;width:18px;"></i> Las 9 Tablas</a>
+  <a href="#cardinalidad" onclick="closeMobileNav()"><i class="fas fa-link" style="color:#0078d4;width:18px;"></i> Cardinalidad</a>
+  <a href="#esquema"     onclick="closeMobileNav()"><i class="fas fa-star" style="color:#f59e0b;width:18px;"></i> Esquema Estrella</a>
+  <a href="#conectar"    onclick="closeMobileNav()"><i class="fas fa-plug" style="color:#16a34a;width:18px;"></i> Conectar Power BI</a>
+  <a href="#medidas"     onclick="closeMobileNav()"><i class="fas fa-calculator" style="color:#7c3aed;width:18px;"></i> Medidas DAX</a>
+  <a href="#contexto"    onclick="closeMobileNav()"><i class="fas fa-filter" style="color:#ea580c;width:18px;"></i> Contexto DAX</a>
+  <a href="#avanzadas"   onclick="closeMobileNav()"><i class="fas fa-rocket" style="color:#dc2626;width:18px;"></i> Medidas Avanzadas</a>
+  <a href="#dashboard"   onclick="closeMobileNav()"><i class="fas fa-chart-pie" style="color:#0078d4;width:18px;"></i> Dashboard</a>
+  <div class="mobile-nav-sep"></div>
+  <div class="mobile-nav-title">Recursos</div>
+  <a href="#buenas-practicas" onclick="closeMobileNav()"><i class="fas fa-check-circle" style="color:#16a34a;width:18px;"></i> Buenas Prácticas</a>
+  <a href="#referencia"  onclick="closeMobileNav()"><i class="fas fa-book" style="color:#0078d4;width:18px;"></i> Referencia Rápida</a>
+  <div class="mobile-nav-sep"></div>
+  <a href="https://www.linkedin.com/in/johan-tapia-192183281/" target="_blank" rel="noopener">
+    <i class="fab fa-linkedin" style="color:#0a66c2;width:18px;"></i> LinkedIn — Johan Tapia
+  </a>
+  <a href="https://drive.google.com/uc?export=download&id=1hL6pHJgMURBiwcI8IlLwKjki-QZkPyYq" target="_blank" rel="noopener">
+    <i class="fas fa-download" style="color:#16a34a;width:18px;"></i> Descargar Base de Datos
+  </a>
+</nav>
+
+<!-- Keyboard shortcuts hint -->
+<div class="kbd-hint" id="kbd-hint">
+  <table>
+    <tr><td><kbd>D</kbd></td><td>Modo claro/oscuro</td></tr>
+    <tr><td><kbd>T</kbd></td><td>Ir arriba</td></tr>
+    <tr><td><kbd>M</kbd></td><td>Abrir/cerrar menú</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Cerrar menú</td></tr>
+  </table>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:0;">
+    <div class="hero-badge"><i class="fab fa-microsoft"></i> Microsoft Power BI · DAX · Data Modeling</div>
+    <div class="reading-time"><i class="fas fa-clock"></i> ~15 min de lectura</div>
+  </div>
+  <div class="author-card">
+    <div class="author-avatar">JT</div>
+    <div class="author-info">
+      <div class="author-name">Johan Tapia, PhD</div>
+      <div class="author-title">Data Analytics · Power BI Educator</div>
+    </div>
+    <a href="https://www.linkedin.com/in/johan-tapia-192183281/" target="_blank" rel="noopener" class="author-linkedin" title="LinkedIn">
+      <i class="fab fa-linkedin-in"></i>
+    </a>
+  </div>
+  <h1>Power BI <span>DAX</span><br>Guía Completa</h1>
+  <p>Aprende modelado de datos, cardinalidad, relaciones y medidas DAX desde cero con el proyecto <strong>Contoso Sales</strong>.</p>
+  <div class="hero-btns">
+    <a href="#tablas" class="btn btn-primary"><i class="fas fa-rocket"></i> Empezar ahora</a>
+    <a href="https://drive.google.com/uc?export=download&id=1hL6pHJgMURBiwcI8IlLwKjki-QZkPyYq" class="btn btn-download" target="_blank" rel="noopener">
+      <i class="fas fa-database"></i> Descargar Base de Datos
+    </a>
+    <a href="https://learn.microsoft.com/es-es/power-bi/" target="_blank" rel="noopener" class="btn btn-outline"><i class="fab fa-microsoft"></i> Docs oficiales</a>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-strip">
+  <div class="stat-item"><div class="stat-num" data-count="9">0</div><div class="stat-lbl">Tablas</div></div>
+  <div class="stat-item"><div class="stat-num" data-count="8">0</div><div class="stat-lbl">Relaciones</div></div>
+  <div class="stat-item"><div class="stat-num" data-count="17" data-suffix="+">0</div><div class="stat-lbl">Medidas DAX</div></div>
+  <div class="stat-item"><div class="stat-num" data-count="6">0</div><div class="stat-lbl">Pasos</div></div>
+  <div class="stat-item"><div class="stat-num" data-count="281" data-suffix="MB">0</div><div class="stat-lbl">Base de datos</div></div>
+  <div class="stat-item"><div class="stat-num" data-count="3">0</div><div class="stat-lbl">Niveles de dificultad</div></div>
+  <div class="stat-item"><div class="stat-num" data-count="12">0</div><div class="stat-lbl">Buenas prácticas</div></div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="main-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <nav class="toc">
+      <h3><i class="fas fa-list"></i> Contenido</h3>
+      <a href="#tablas"       class="toc-item"><i class="fas fa-table"></i> Las 9 Tablas</a>
+      <a href="#cardinalidad" class="toc-item"><i class="fas fa-link"></i> Cardinalidad</a>
+      <a href="#esquema"      class="toc-item"><i class="fas fa-star"></i> Esquema Estrella</a>
+      <a href="#conectar"     class="toc-item"><i class="fas fa-plug"></i> Conectar Power BI</a>
+      <a href="#medidas"      class="toc-item"><i class="fas fa-calculator"></i> Medidas DAX</a>
+      <a href="#contexto"     class="toc-item"><i class="fas fa-filter"></i> Contexto DAX</a>
+      <a href="#avanzadas"    class="toc-item"><i class="fas fa-rocket"></i> Medidas Avanzadas</a>
+      <a href="#dashboard"    class="toc-item"><i class="fas fa-chart-pie"></i> Dashboard</a>
+      <div class="toc-sep"></div>
+      <a href="#buenas-practicas" class="toc-item"><i class="fas fa-check-circle"></i> Buenas Prácticas</a>
+      <a href="#referencia"   class="toc-item"><i class="fas fa-book"></i> Referencia rápida</a>
+    </nav>
+
+    <div class="ms-links">
+      <h3><i class="fab fa-microsoft"></i> Recursos Oficiales</h3>
+      <a href="https://learn.microsoft.com/es-es/dax/" target="_blank" rel="noopener" class="ms-link">
+        <i class="fas fa-code"></i> DAX Reference
+      </a>
+      <a href="https://learn.microsoft.com/es-es/power-bi/transform-model/desktop-relationships-understand" target="_blank" rel="noopener" class="ms-link">
+        <i class="fas fa-project-diagram"></i> Relaciones en Power BI
+      </a>
+      <a href="https://learn.microsoft.com/es-es/power-bi/transform-model/desktop-create-and-manage-relationships" target="_blank" rel="noopener" class="ms-link">
+        <i class="fas fa-edit"></i> Crear relaciones
+      </a>
+      <a href="https://learn.microsoft.com/es-es/dax/calculate-function-dax" target="_blank" rel="noopener" class="ms-link">
+        <i class="fas fa-cog"></i> Función CALCULATE
+      </a>
+      <a href="https://learn.microsoft.com/es-es/dax/time-intelligence-functions-dax" target="_blank" rel="noopener" class="ms-link">
+        <i class="fas fa-clock"></i> Time Intelligence
+      </a>
+      <a href="https://learn.microsoft.com/es-es/power-bi/create-reports/desktop-report-themes" target="_blank" rel="noopener" class="ms-link">
+        <i class="fas fa-palette"></i> Temas de reporte
+      </a>
+      <a href="https://powerbi.microsoft.com/es-es/desktop/" target="_blank" rel="noopener" class="ms-link">
+        <i class="fas fa-download"></i> Descargar Power BI
+      </a>
+    </div>
+  </aside>
+
+  <!-- CONTENT -->
+  <main class="content">
+
+    <!-- DOWNLOAD BOX -->
+    <div class="download-section">
+      <div class="ico">🗄️</div>
+      <div>
+        <h3>Base de datos Contoso Sales</h3>
+        <p>Archivo Access (.accdb) · 281 MB · 9 tablas · Datos reales de empresa ficticia de electrónicos</p>
+      </div>
+      <div class="btns">
+        <a href="https://drive.google.com/uc?export=download&id=1hL6pHJgMURBiwcI8IlLwKjki-QZkPyYq"
+           class="btn btn-download" target="_blank" rel="noopener">
+          <i class="fas fa-download"></i> Descargar .accdb
+        </a>
+        <a href="https://drive.google.com/file/d/1hL6pHJgMURBiwcI8IlLwKjki-QZkPyYq/view"
+           class="btn btn-outline" style="background:rgba(255,255,255,.15);color:white;border-color:rgba(255,255,255,.4);"
+           target="_blank" rel="noopener">
+          <i class="fab fa-google-drive"></i> Ver en Drive
+        </a>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════ -->
+    <!-- SECCIÓN 1: TABLAS              -->
+    <!-- ════════════════════════════════ -->
+    <section class="section" id="tablas">
+      <div class="section-head">
+        <div class="section-num">1</div>
+        <div>
+          <h2>Las 9 Tablas del Proyecto</h2>
+          <p>Entiende qué almacena cada tabla antes de conectarla en Power BI</p>
+        </div>
+        <span class="section-badge badge-basic">Nivel 1 — Básico</span>
+      </div>
+
+      <div class="callout callout-info">
+        <i class="fas fa-lightbulb"></i>
+        <div><strong>Concepto clave:</strong> En todo modelo de datos existen dos tipos de tablas.
+        La <strong>Tabla de Hechos</strong> registra los eventos (ventas, transacciones) y tiene millones de filas.
+        Las <strong>Tablas de Dimensión</strong> describen el contexto: quién compró, qué producto, cuándo, dónde.
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tabla</th><th>Tipo</th><th>¿Qué almacena?</th><th>Campos clave para DAX</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>⭐ FactSales</strong></td>
+              <td><span class="pill pill-fact">HECHOS</span></td>
+              <td>Cada transacción de venta registrada</td>
+              <td>
+                <code>SalesKey</code> · <code>OrderID</code> · <code>DateKey</code> · <code>StoreKey</code><br>
+                <code>ProductKey</code> · <code>channelKey</code> · <code>PromotionKey</code><br>
+                <strong><code>SalesQuantity</code></strong> · <strong><code>UnitPrice</code></strong> · <strong><code>UnitCost</code></strong><br>
+                <strong><code>SalesAmount</code></strong> · <strong><code>TotalCost</code></strong><br>
+                <code>ReturnQuantity</code> · <code>ReturnAmount</code> · <code>DiscountAmount</code>
+              </td>
+            </tr>
+            <tr>
+              <td><strong>📅 DimDate</strong></td>
+              <td><span class="pill pill-dim">DIMENSIÓN</span></td>
+              <td>Calendario completo para análisis de tiempo</td>
+              <td><code>DateKey</code> · <code>CalendarYear</code> · <code>CalendarQuarter</code><br>
+                  <code>CalendarMonth</code> · <code>CalendarWeekLabel</code> · <code>IsWorkDay</code></td>
+            </tr>
+            <tr>
+              <td><strong>🛍️ DimProduct</strong></td>
+              <td><span class="pill pill-dim">DIMENSIÓN</span></td>
+              <td>Catálogo completo de productos electrónicos</td>
+              <td><code>ProductKey</code> · <code>ProductName</code> · <code>BrandName</code><br>
+                  <code>ColorName</code> · <code>UnitPrice</code> · <code>UnitCost</code> · <code>ProductSubcategoryKey</code></td>
+            </tr>
+            <tr>
+              <td><strong>🏪 DimStore</strong></td>
+              <td><span class="pill pill-dim">DIMENSIÓN</span></td>
+              <td>Tiendas físicas y online de Contoso</td>
+              <td><code>StoreKey</code> · <code>StoreName</code> · <code>StoreType</code><br>
+                  <code>EmployeeCount</code> · <code>SellingAreaSize</code> · <code>GeographyKey</code></td>
+            </tr>
+            <tr>
+              <td><strong>📡 DimChannel</strong></td>
+              <td><span class="pill pill-dim">DIMENSIÓN</span></td>
+              <td>Canal de venta: tienda, online, distribuidor</td>
+              <td><code>ChannelKey</code> · <code>ChannelName</code> · <code>ChannelLabel</code></td>
+            </tr>
+            <tr>
+              <td><strong>📢 DimPromotion</strong></td>
+              <td><span class="pill pill-dim">DIMENSIÓN</span></td>
+              <td>Campañas y descuentos aplicados</td>
+              <td><code>PromotionKey</code> · <code>PromotionName</code> · <code>DiscountPercent</code><br>
+                  <code>PromotionType</code> · <code>StartDate</code> · <code>EndDate</code></td>
+            </tr>
+            <tr>
+              <td><strong>🌍 DimGeography</strong></td>
+              <td><span class="pill pill-dim">DIMENSIÓN</span></td>
+              <td>Regiones y países donde opera Contoso</td>
+              <td><code>GeographyKey</code> · <code>ContinentName</code> · <code>RegionCountryName</code></td>
+            </tr>
+            <tr>
+              <td><strong>📂 DimProductCategory</strong></td>
+              <td><span class="pill pill-dim">DIMENSIÓN</span></td>
+              <td>Categorías de productos (Electrónicos, etc.)</td>
+              <td><code>ProductCategoryKey</code> · <code>ProductCategoryName</code></td>
+            </tr>
+            <tr>
+              <td><strong>📁 DimProductSubcategory</strong></td>
+              <td><span class="pill pill-dim">DIMENSIÓN</span></td>
+              <td>Subcategorías (Laptops, Cámaras, Tablets…)</td>
+              <td><code>ProductSubcategoryKey</code> · <code>ProductSubcategoryName</code> · <code>ProductCategoryKey</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-warn">
+        <i class="fas fa-exclamation-triangle"></i>
+        <div><strong>Importante — nombres exactos:</strong> La columna de cantidad en <code>FactSales</code>
+        se llama <strong><code>SalesQuantity</code></strong>. Si la buscas como "Cantidad", "Qty" o "Quantity" no la encontrarás.
+        Usa siempre los nombres de columna tal como aparecen en la base de datos.</div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════ -->
+    <!-- SECCIÓN 2: CARDINALIDAD        -->
+    <!-- ════════════════════════════════ -->
+    <section class="section" id="cardinalidad">
+      <div class="section-head">
+        <div class="section-num">2</div>
+        <div>
+          <h2>Relaciones y Cardinalidad</h2>
+          <p>Cómo se conectan las tablas y qué significa cada tipo de relación</p>
+        </div>
+        <span class="section-badge badge-basic">Nivel 1 — Básico</span>
+      </div>
+
+      <div class="callout callout-info">
+        <i class="fas fa-info-circle"></i>
+        <div><strong>¿Qué es la cardinalidad?</strong> Es la cantidad de registros relacionados entre dos tablas.
+        Define cómo fluyen los filtros en el modelo. Power BI la detecta automáticamente, pero es vital entenderla.
+        <a href="https://learn.microsoft.com/es-es/power-bi/transform-model/desktop-relationships-understand" target="_blank" rel="noopener">
+          <i class="fas fa-external-link-alt"></i> Ver documentación oficial
+        </a></div>
+      </div>
+
+      <div class="card-grid">
+        <div class="card green">
+          <div class="card-symbol" style="color:#16a34a;">1 → ∞</div>
+          <h4 style="color:#15803d;">Uno a Muchos <small>(más común)</small></h4>
+          <p>Un registro de la dimensión se relaciona con <strong>muchos</strong> registros en FactSales.</p>
+          <div class="card-ex">DimProduct (1) → FactSales (∞)</div>
+          <div class="card-ex">DimDate (1) → FactSales (∞)</div>
+        </div>
+        <div class="card blue">
+          <div class="card-symbol" style="color:#0078d4;">∞ → 1</div>
+          <h4 style="color:#005a9e;">Muchos a Uno</h4>
+          <p>Muchos registros de hechos apuntan al <strong>mismo</strong> registro de dimensión. Es lo mismo visto al revés.</p>
+          <div class="card-ex">FactSales (∞) → DimStore (1)</div>
+        </div>
+        <div class="card orange">
+          <div class="card-symbol" style="color:#ea580c;">1 ↔ 1</div>
+          <h4 style="color:#c2410c;">Uno a Uno</h4>
+          <p>Cada registro se relaciona con exactamente uno de la otra tabla. Poco común en modelos de ventas.</p>
+          <div class="card-ex">Store ↔ StoreDetail</div>
+        </div>
+      </div>
+
+      <h3 style="font-size:15px; font-weight:700; margin:24px 0 12px; color:var(--c-text);">
+        <i class="fas fa-table" style="color:var(--c-accent)"></i> Relaciones exactas del proyecto Contoso
+      </h3>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Dimensión (lado 1)</th><th></th><th>Tabla destino</th><th>Campo de unión</th><th>Cardinalidad</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>📅 <strong>DimDate</strong></td><td>→</td><td>⭐ FactSales</td>
+              <td><code>DateKey</code> = <code>DateKey</code></td>
+              <td><span class="pill pill-pk">1 a Muchos</span></td>
+            </tr>
+            <tr>
+              <td>🛍️ <strong>DimProduct</strong></td><td>→</td><td>⭐ FactSales</td>
+              <td><code>ProductKey</code> = <code>ProductKey</code></td>
+              <td><span class="pill pill-pk">1 a Muchos</span></td>
+            </tr>
+            <tr>
+              <td>🏪 <strong>DimStore</strong></td><td>→</td><td>⭐ FactSales</td>
+              <td><code>StoreKey</code> = <code>StoreKey</code></td>
+              <td><span class="pill pill-pk">1 a Muchos</span></td>
+            </tr>
+            <tr>
+              <td>📡 <strong>DimChannel</strong></td><td>→</td><td>⭐ FactSales</td>
+              <td><code>ChannelKey</code> = <code>channelKey</code> ⚠️</td>
+              <td><span class="pill pill-pk">1 a Muchos</span></td>
+            </tr>
+            <tr>
+              <td>📢 <strong>DimPromotion</strong></td><td>→</td><td>⭐ FactSales</td>
+              <td><code>PromotionKey</code> = <code>PromotionKey</code></td>
+              <td><span class="pill pill-pk">1 a Muchos</span></td>
+            </tr>
+            <tr>
+              <td>🌍 <strong>DimGeography</strong></td><td>→</td><td>🏪 DimStore</td>
+              <td><code>GeographyKey</code> = <code>GeographyKey</code></td>
+              <td><span class="pill pill-pk">1 a Muchos</span></td>
+            </tr>
+            <tr>
+              <td>📂 <strong>DimProductCategory</strong></td><td>→</td><td>📁 DimProductSubcategory</td>
+              <td><code>ProductCategoryKey</code> = <code>ProductCategoryKey</code></td>
+              <td><span class="pill pill-pk">1 a Muchos</span></td>
+            </tr>
+            <tr>
+              <td>📁 <strong>DimProductSubcategory</strong></td><td>→</td><td>🛍️ DimProduct</td>
+              <td><code>ProductSubcategoryKey</code> = <code>ProductSubcategoryKey</code></td>
+              <td><span class="pill pill-pk">1 a Muchos</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout callout-warn">
+        <i class="fas fa-exclamation-triangle"></i>
+        <div><strong>⚠️ Ojo con DimChannel → FactSales:</strong> En <code>DimChannel</code> la columna es
+        <code>ChannelKey</code> (C mayúscula). En <code>FactSales</code> es <code>channelKey</code>
+        (<strong>c minúscula</strong>). Power BI las une automáticamente, pero si creas la relación
+        manualmente selecciona exactamente esos dos campos.</div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════ -->
+    <!-- SECCIÓN 3: ESQUEMA ESTRELLA    -->
+    <!-- ════════════════════════════════ -->
+    <section class="section" id="esquema">
+      <div class="section-head">
+        <div class="section-num">3</div>
+        <div>
+          <h2>Esquema Estrella (Star Schema)</h2>
+          <p>El modelo de datos más eficiente para análisis en Power BI</p>
+        </div>
+        <span class="section-badge badge-basic">Nivel 1 — Básico</span>
+      </div>
+
+      <div class="callout callout-tip">
+        <i class="fas fa-star"></i>
+        <div><strong>¿Por qué se llama "Estrella"?</strong> Porque la tabla de hechos queda al centro
+        y las dimensiones la rodean como puntas de una estrella. Los filtros fluyen
+        <strong>desde la dimensión (1) hacia los hechos (∞)</strong>.
+        <a href="https://learn.microsoft.com/es-es/power-bi/guidance/star-schema" target="_blank" rel="noopener">
+          <i class="fas fa-external-link-alt"></i> Guía oficial de star schema
+        </a></div>
+      </div>
+
+      <div class="schema-wrap">
+        <div class="schema">
+          <!-- Row 1 -->
+          <div class="dim-node"><div class="dim-title">📅 DimDate</div><div class="dim-key"><span class="pk">🔑 DateKey</span> (PK)</div><div class="dim-key">CalendarYear · Month · Quarter</div></div>
+          <div class="connector">1:∞<br>DateKey</div>
+          <div class="dim-node"><div class="dim-title">🛍️ DimProduct</div><div class="dim-key"><span class="pk">🔑 ProductKey</span> (PK)</div><div class="dim-key">ProductName · BrandName · UnitPrice</div></div>
+          <!-- spacers row 1→2 -->
+          <div></div>
+          <div class="connector">1:∞<br>ProductKey</div>
+          <div></div>
+          <!-- Row 2 -->
+          <div class="dim-node"><div class="dim-title">📡 DimChannel</div><div class="dim-key"><span class="pk">🔑 ChannelKey</span> (PK)</div><div class="dim-key">ChannelName</div></div>
+          <div class="connector">1:∞<br>channelKey</div>
+          <div class="fact-node">
+            <div class="fact-title">⭐ FactSales</div>
+            <div class="fact-field">
+              <span class="fk">🔗 DateKey</span><br>
+              <span class="fk">🔗 ProductKey</span><br>
+              <span class="fk">🔗 StoreKey</span><br>
+              <span class="fk">🔗 channelKey</span><br>
+              <span class="fk">🔗 PromotionKey</span><br>
+              <span class="metric">📦 SalesQuantity</span><br>
+              <span class="metric">💰 SalesAmount</span><br>
+              <span class="metric">💵 UnitPrice</span><br>
+              <span class="metric">🔧 TotalCost</span>
+            </div>
+          </div>
+          <div class="connector">1:∞<br>StoreKey</div>
+          <div class="dim-node"><div class="dim-title">🏪 DimStore</div><div class="dim-key"><span class="pk">🔑 StoreKey</span> (PK)</div><div class="dim-key">StoreName · StoreType · GeographyKey</div></div>
+          <!-- spacers row 2→3 -->
+          <div></div>
+          <div class="connector">1:∞<br>PromotionKey</div>
+          <div></div>
+          <!-- Row 3 -->
+          <div class="dim-node"><div class="dim-title">📂 DimProductCategory</div><div class="dim-key"><span class="pk">🔑 ProductCategoryKey</span></div></div>
+          <div class="connector">↕ via<br>SubcategoryKey</div>
+          <div class="dim-node"><div class="dim-title">📢 DimPromotion</div><div class="dim-key"><span class="pk">🔑 PromotionKey</span> (PK)</div><div class="dim-key">PromotionName · DiscountPercent</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════ -->
+    <!-- SECCIÓN 4: CONECTAR            -->
+    <!-- ════════════════════════════════ -->
+    <section class="section" id="conectar">
+      <div class="section-head">
+        <div class="section-num">4</div>
+        <div>
+          <h2>Conectar y Modelar en Power BI Desktop</h2>
+          <p>Pasos exactos para cargar el archivo Access y crear el modelo de datos</p>
+        </div>
+        <span class="section-badge badge-basic">Nivel 1 — Básico</span>
+      </div>
+
+      <div class="callout callout-tip">
+        <i class="fas fa-download"></i>
+        <div>¿No tienes Power BI Desktop?
+        <a href="https://powerbi.microsoft.com/es-es/desktop/" target="_blank" rel="noopener"><strong>Descárgalo gratis aquí</strong></a>
+        · Es gratuito para estudiantes y usuarios individuales.</div>
+      </div>
+
+      <h3 style="font-size:14px; font-weight:700; margin:16px 0 10px; color:var(--c-muted); text-transform:uppercase; letter-spacing:.5px;">4A — Cargar los datos</h3>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num"></div>
+          <div>
+            <h4>Obtener datos desde Access</h4>
+            <p>Abre Power BI Desktop → <strong>Inicio</strong> → <strong>Obtener datos</strong> → selecciona <strong>Access</strong> → navega hasta <code>ContosoSales.accdb</code> → clic en Abrir.</p>
+            <div class="tag-row"><span class="tag tag-blue">Inicio → Obtener datos</span></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num"></div>
+          <div>
+            <h4>Seleccionar las 9 tablas</h4>
+            <p>En el Navegador marca exactamente estas tablas:</p>
+            <div class="tag-row">
+              <span class="tag tag-orange">FactSales</span>
+              <span class="tag tag-green">DimDate</span>
+              <span class="tag tag-green">DimProduct</span>
+              <span class="tag tag-green">DimStore</span>
+              <span class="tag tag-green">DimChannel</span>
+              <span class="tag tag-green">DimPromotion</span>
+              <span class="tag tag-green">DimGeography</span>
+              <span class="tag tag-green">DimProductCategory</span>
+              <span class="tag tag-green">DimProductSubcategory</span>
+            </div>
+            <p style="margin-top:8px;">Clic en <strong>Cargar</strong>.</p>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="font-size:14px; font-weight:700; margin:20px 0 10px; color:var(--c-muted); text-transform:uppercase; letter-spacing:.5px;">4B — Crear el modelo de datos</h3>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num"></div>
+          <div>
+            <h4>Ir a la Vista de Modelo</h4>
+            <p>Panel izquierdo de Power BI → ícono con tablas conectadas (3er ícono). Aquí verás todas las tablas cargadas.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num"></div>
+          <div>
+            <h4>Verificar relaciones automáticas</h4>
+            <p>Power BI detecta relaciones por columnas con nombres iguales. Revisa que aparezcan líneas conectando las tablas. Si alguna falta, créala arrastrando el campo clave de una tabla a la otra.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num"></div>
+          <div>
+            <h4>Verificar cada relación (doble clic)</h4>
+            <p>Doble clic sobre cada línea de relación. Confirma:<br>
+            • Cardinalidad: <strong>Uno (*:1)</strong><br>
+            • Dirección del filtro cruzado: <strong>Single</strong> (flecha va de la dimensión a los hechos)</p>
+            <div class="tag-row">
+              <span class="tag tag-blue"><i class="fas fa-external-link-alt"></i>
+                <a href="https://learn.microsoft.com/es-es/power-bi/transform-model/desktop-create-and-manage-relationships" target="_blank" rel="noopener" style="color:inherit;">Docs: Crear relaciones</a>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num"></div>
+          <div>
+            <h4>Marcar DimDate como tabla de fechas</h4>
+            <p>Clic derecho en <strong>DimDate</strong> → <strong>Marcar como tabla de fechas</strong> → selecciona la columna <code>DateKey</code>. Esto activa las funciones de Time Intelligence (YTD, MTD, etc.).</p>
+            <div class="tag-row">
+              <span class="tag tag-blue">
+                <a href="https://learn.microsoft.com/es-es/power-bi/transform-model/desktop-date-tables" target="_blank" rel="noopener" style="color:inherit;"><i class="fas fa-external-link-alt"></i> Docs: Tablas de fecha</a>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num"></div>
+          <div>
+            <h4>Crear tabla de medidas (buena práctica)</h4>
+            <p>Ir a <strong>Inicio → Especificar datos</strong> → crea una tabla con una fila vacía, nómbrala <strong>_Medidas</strong>. Guarda todas las medidas DAX aquí. Esto mantiene el modelo organizado.</p>
+            <div class="tag-row"><span class="tag tag-purple">Best practice</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════ -->
+    <!-- SECCIÓN 5: MEDIDAS DAX         -->
+    <!-- ════════════════════════════════ -->
+    <section class="section" id="medidas">
+      <div class="section-head">
+        <div class="section-num">5</div>
+        <div>
+          <h2>Medidas DAX — Con Campos Reales</h2>
+          <p>10 medidas esenciales con los nombres exactos de ContosoSales</p>
+        </div>
+        <span class="section-badge badge-inter">Nivel 2 — Intermedio</span>
+      </div>
+
+      <div class="callout callout-info">
+        <i class="fas fa-info-circle"></i>
+        <div><strong>¿Cómo crear una medida?</strong> Clic derecho sobre la tabla <code>_Medidas</code> → <strong>Nueva medida</strong> → escribe la fórmula en la barra → Enter.
+        <a href="https://learn.microsoft.com/es-es/power-bi/transform-model/desktop-measures" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i> Documentación oficial de medidas DAX</a>
+        </div>
+      </div>
+
+      <!-- M1 -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">📦</span>
+          <div><h3>Medida 1 — Total Unidades Vendidas</h3></div>
+          <div class="tags"><span class="m-tag">SUM</span><span class="m-tag">Básica</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Suma todas las unidades vendidas. La columna exacta en FactSales es <strong><code>SalesQuantity</code></strong>.</p>
+          <div class="lbl">Fórmula DAX</div>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Total Unidades</span> <span class="op">=</span>
+    <span class="fn">SUM</span>(<span class="tbl">FactSales</span>[<span class="col">SalesQuantity</span>])</pre>
+          </div>
+          <div class="callout callout-warn" style="font-size:12px;padding:8px 12px;">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span>Columna correcta: <code>FactSales[SalesQuantity]</code> — NO uses "Cantidad", "Qty" ni "Quantity".</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- M2 -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">💰</span>
+          <div><h3>Medida 2 — Total Ingresos</h3></div>
+          <div class="tags"><span class="m-tag">SUM</span><span class="m-tag">SUMX</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Suma los ingresos de ventas. Opción A: usa la columna precalculada <code>SalesAmount</code>. Opción B: calcula fila a fila con SUMX (más flexible para ajustar precios).</p>
+          <div class="lbl">Opción A — Columna precalculada (rápido)</div>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Total Ingresos</span> <span class="op">=</span>
+    <span class="fn">SUM</span>(<span class="tbl">FactSales</span>[<span class="col">SalesAmount</span>])</pre>
+          </div>
+          <div class="lbl" style="margin-top:12px;">Opción B — SUMX fila por fila (más control)</div>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Total Ingresos</span> <span class="op">=</span>
+    <span class="fn">SUMX</span>(
+        <span class="tbl">FactSales</span>,
+        <span class="tbl">FactSales</span>[<span class="col">UnitPrice</span>] <span class="op">*</span> <span class="tbl">FactSales</span>[<span class="col">SalesQuantity</span>]
+    )
+<span class="cmt">-- Multiplica precio × cantidad en cada fila, luego suma todo</span></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- M3 -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">🔧</span>
+          <div><h3>Medida 3 — Total Costo</h3></div>
+          <div class="tags"><span class="m-tag">SUM</span><span class="m-tag">SUMX</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Suma el costo total de las ventas realizadas.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="cmt">-- Opción A: columna ya calculada</span>
+<span class="fn">Total Costo</span> <span class="op">=</span>
+    <span class="fn">SUM</span>(<span class="tbl">FactSales</span>[<span class="col">TotalCost</span>])
+
+<span class="cmt">-- Opción B: SUMX (costo unitario × cantidad)</span>
+<span class="fn">Total Costo</span> <span class="op">=</span>
+    <span class="fn">SUMX</span>(
+        <span class="tbl">FactSales</span>,
+        <span class="tbl">FactSales</span>[<span class="col">UnitCost</span>] <span class="op">*</span> <span class="tbl">FactSales</span>[<span class="col">SalesQuantity</span>]
+    )</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- M4 -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">📈</span>
+          <div><h3>Medida 4 — Utilidad Bruta</h3></div>
+          <div class="tags"><span class="m-tag">SUMX</span><span class="m-tag">Resta</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Ganancia = lo que se vendió menos lo que costó producirlo. Reutiliza medidas anteriores.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Total Utilidad</span> <span class="op">=</span>
+    [<span class="med">Total Ingresos</span>] <span class="op">-</span> [<span class="med">Total Costo</span>]
+
+<span class="cmt">-- O directamente con SUMX:</span>
+<span class="fn">Total Utilidad</span> <span class="op">=</span>
+    <span class="fn">SUMX</span>(
+        <span class="tbl">FactSales</span>,
+        (<span class="tbl">FactSales</span>[<span class="col">UnitPrice</span>] <span class="op">-</span> <span class="tbl">FactSales</span>[<span class="col">UnitCost</span>])
+        <span class="op">*</span> <span class="tbl">FactSales</span>[<span class="col">SalesQuantity</span>]
+    )</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- M5 -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">%</span>
+          <div><h3>Medida 5 — Margen de Utilidad %</h3></div>
+          <div class="tags"><span class="m-tag">DIVIDE</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Porcentaje de utilidad sobre los ingresos. <strong>DIVIDE</strong> evita el error si el divisor es cero.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Margen Utilidad %</span> <span class="op">=</span>
+    <span class="fn">DIVIDE</span>(
+        [<span class="med">Total Utilidad</span>],
+        [<span class="med">Total Ingresos</span>],
+        <span class="num">0</span>  <span class="cmt">-- Si no hay ingresos, retorna 0 en vez de error</span>
+    )</pre>
+          </div>
+          <div class="callout callout-tip" style="font-size:12px;padding:8px 12px;margin-top:8px;">
+            <i class="fas fa-star"></i>
+            <span>Formatea como porcentaje: selecciona la medida → <strong>Herramientas de medición → Formato %</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- M6 -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">🛒</span>
+          <div><h3>Medida 6 — Número de Transacciones</h3></div>
+          <div class="tags"><span class="m-tag">COUNTROWS</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Cuenta cuántas filas (ventas individuales) hay en la tabla. Cada fila = una transacción.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Num Transacciones</span> <span class="op">=</span>
+    <span class="fn">COUNTROWS</span>(<span class="tbl">FactSales</span>)</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- M7 -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">↩️</span>
+          <div><h3>Medida 7 — Total Devoluciones</h3></div>
+          <div class="tags"><span class="m-tag">SUM</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Suma las unidades devueltas y el monto de las devoluciones.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Total Devoluciones</span> <span class="op">=</span>
+    <span class="fn">SUM</span>(<span class="tbl">FactSales</span>[<span class="col">ReturnQuantity</span>])
+
+<span class="fn">Monto Devoluciones</span> <span class="op">=</span>
+    <span class="fn">SUM</span>(<span class="tbl">FactSales</span>[<span class="col">ReturnAmount</span>])</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- M8 -->
+      <div class="measure-card">
+        <div class="measure-head" style="background:linear-gradient(135deg,#065f46,#047857);">
+          <span class="icon">⚙️</span>
+          <div><h3>Medida 8 — Ingresos por Canal (CALCULATE)</h3></div>
+          <div class="tags"><span class="m-tag">CALCULATE</span><span class="m-tag">Avanzada</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc"><strong>CALCULATE</strong> es la función más poderosa de DAX: modifica el contexto de filtro de cualquier cálculo. Aquí filtramos por canal de venta.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Ingresos Online</span> <span class="op">=</span>
+    <span class="fn">CALCULATE</span>(
+        [<span class="med">Total Ingresos</span>],
+        <span class="tbl">DimChannel</span>[<span class="col">ChannelName</span>] <span class="op">=</span> <span class="str">"Online"</span>
+    )
+
+<span class="fn">Ingresos Tienda</span> <span class="op">=</span>
+    <span class="fn">CALCULATE</span>(
+        [<span class="med">Total Ingresos</span>],
+        <span class="tbl">DimChannel</span>[<span class="col">ChannelName</span>] <span class="op">=</span> <span class="str">"Store"</span>
+    )
+<span class="cmt">-- CALCULATE evalúa [Total Ingresos] pero solo para ese canal</span></pre>
+          </div>
+          <div class="callout callout-info" style="font-size:12px;padding:8px 12px;margin-top:8px;">
+            <i class="fas fa-external-link-alt"></i>
+            <a href="https://learn.microsoft.com/es-es/dax/calculate-function-dax" target="_blank" rel="noopener">Ver documentación oficial de CALCULATE</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- M9 -->
+      <div class="measure-card">
+        <div class="measure-head" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);">
+          <span class="icon">📅</span>
+          <div><h3>Medida 9 — Ingresos YTD (Acumulado del Año)</h3></div>
+          <div class="tags"><span class="m-tag">TOTALYTD</span><span class="m-tag">Time Intelligence</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Acumula los ingresos desde el 1 de enero hasta la fecha del contexto. Si ves marzo, muestra enero+febrero+marzo. Requiere <code>DimDate</code> marcada como tabla de fechas.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Ingresos YTD</span> <span class="op">=</span>
+    <span class="fn">TOTALYTD</span>(
+        [<span class="med">Total Ingresos</span>],
+        <span class="tbl">DimDate</span>[<span class="col">DateKey</span>]
+    )
+<span class="cmt">-- YTD = Year To Date. Se reinicia cada 1 de enero.</span></pre>
+          </div>
+          <div class="callout callout-info" style="font-size:12px;padding:8px 12px;margin-top:8px;">
+            <i class="fas fa-external-link-alt"></i>
+            <a href="https://learn.microsoft.com/es-es/dax/totalytd-function-dax" target="_blank" rel="noopener">Docs: TOTALYTD</a>
+            &nbsp;·&nbsp;
+            <a href="https://learn.microsoft.com/es-es/dax/time-intelligence-functions-dax" target="_blank" rel="noopener">Time Intelligence functions</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- M10 -->
+      <div class="measure-card">
+        <div class="measure-head" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);">
+          <span class="icon">🔄</span>
+          <div><h3>Medida 10 — Ingresos Año Anterior (LY)</h3></div>
+          <div class="tags"><span class="m-tag">SAMEPERIODLASTYEAR</span><span class="m-tag">Time Intelligence</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Compara el período actual con el mismo período del año pasado. Fundamental para calcular crecimiento interanual.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Ingresos Año Anterior</span> <span class="op">=</span>
+    <span class="fn">CALCULATE</span>(
+        [<span class="med">Total Ingresos</span>],
+        <span class="fn">SAMEPERIODLASTYEAR</span>(<span class="tbl">DimDate</span>[<span class="col">DateKey</span>])
+    )
+
+<span class="fn">Variación vs Año Anterior</span> <span class="op">=</span>
+    [<span class="med">Total Ingresos</span>] <span class="op">-</span> [<span class="med">Ingresos Año Anterior</span>]
+
+<span class="fn">Crecimiento % YoY</span> <span class="op">=</span>
+    <span class="fn">DIVIDE</span>(
+        [<span class="med">Variación vs Año Anterior</span>],
+        [<span class="med">Ingresos Año Anterior</span>],
+        <span class="num">0</span>
+    )</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════ -->
+    <!-- SECCIÓN 6: DASHBOARD           -->
+    <!-- ════════════════════════════════ -->
+    <section class="section" id="dashboard">
+      <div class="section-head">
+        <div class="section-num">6</div>
+        <div>
+          <h2>Construir el Dashboard</h2>
+          <p>Visualizaciones recomendadas y cómo conectar los campos</p>
+        </div>
+        <span class="section-badge badge-inter">Nivel 2 — Intermedio</span>
+      </div>
+
+      <div class="visual-grid">
+        <div class="v-card"><span class="v-icon">🃏</span><h5>Tarjetas KPI</h5><p>Total Ingresos · Total Unidades · Margen %</p></div>
+        <div class="v-card"><span class="v-icon">📊</span><h5>Barras</h5><p>Total Ingresos<br>por ProductCategory</p></div>
+        <div class="v-card"><span class="v-icon">📈</span><h5>Línea</h5><p>Total Ingresos + YTD por CalendarYear</p></div>
+        <div class="v-card"><span class="v-icon">🥧</span><h5>Torta</h5><p>Total Ingresos por ChannelName</p></div>
+        <div class="v-card"><span class="v-icon">🗺️</span><h5>Mapa</h5><p>Total Ingresos por RegionCountryName</p></div>
+        <div class="v-card"><span class="v-icon">🔽</span><h5>Segmentadores</h5><p>CalendarYear · ProductCategoryName · ChannelName</p></div>
+      </div>
+
+      <!-- Reference -->
+      <h3 style="font-size:15px; font-weight:700; margin:28px 0 14px;">
+        <i class="fas fa-map" style="color:var(--c-accent)"></i> ¿Qué campo usar en cada visual?
+      </h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Si quieres mostrar…</th><th>Usa este campo / medida</th><th>Tabla</th></tr></thead>
+          <tbody>
+            <tr><td>Cantidad vendida</td><td><code>SalesQuantity</code> → medida [Total Unidades]</td><td>FactSales</td></tr>
+            <tr><td>Monto total de venta</td><td><code>SalesAmount</code> → medida [Total Ingresos]</td><td>FactSales</td></tr>
+            <tr><td>Costo total</td><td><code>TotalCost</code> → medida [Total Costo]</td><td>FactSales</td></tr>
+            <tr><td>Precio unitario</td><td><code>UnitPrice</code></td><td>FactSales / DimProduct</td></tr>
+            <tr><td>Nombre del producto</td><td><code>ProductName</code></td><td>DimProduct</td></tr>
+            <tr><td>Marca del producto</td><td><code>BrandName</code></td><td>DimProduct</td></tr>
+            <tr><td>Categoría</td><td><code>ProductCategoryName</code></td><td>DimProductCategory</td></tr>
+            <tr><td>Subcategoría</td><td><code>ProductSubcategoryName</code></td><td>DimProductSubcategory</td></tr>
+            <tr><td>Canal de venta</td><td><code>ChannelName</code></td><td>DimChannel</td></tr>
+            <tr><td>Nombre de tienda</td><td><code>StoreName</code></td><td>DimStore</td></tr>
+            <tr><td>País / Región</td><td><code>RegionCountryName</code></td><td>DimGeography</td></tr>
+            <tr><td>Continente</td><td><code>ContinentName</code></td><td>DimGeography</td></tr>
+            <tr><td>Año</td><td><code>CalendarYear</code></td><td>DimDate</td></tr>
+            <tr><td>Mes</td><td><code>CalendarMonth</code></td><td>DimDate</td></tr>
+            <tr><td>Trimestre</td><td><code>CalendarQuarter</code></td><td>DimDate</td></tr>
+            <tr><td>Descuento %</td><td><code>DiscountPercent</code></td><td>DimPromotion</td></tr>
+            <tr><td>Devoluciones</td><td><code>ReturnQuantity</code> → [Total Devoluciones]</td><td>FactSales</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- checklist -->
+      <div style="background:var(--c-surface); border:2px solid #16a34a; border-radius:var(--r); padding:20px; margin-top:24px;">
+        <h4 style="font-size:14px; font-weight:800; color:#15803d; margin-bottom:12px;"><i class="fas fa-check-circle"></i> Checklist del Proyecto Completo</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">
+          <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="checkbox"> 9 tablas cargadas desde ContosoSales.accdb</label>
+          <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="checkbox"> DimDate marcada como tabla de fechas</label>
+          <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="checkbox"> 8 relaciones creadas y verificadas</label>
+          <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="checkbox"> Tabla _Medidas creada</label>
+          <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="checkbox"> 10 medidas DAX creadas</label>
+          <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="checkbox"> Dashboard con 6+ visualizaciones</label>
+          <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="checkbox"> Segmentadores de año y categoría</label>
+          <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="checkbox"> Formatos de moneda y % aplicados</label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════ -->
+    <!-- SECCIÓN: CONTEXTO DAX          -->
+    <!-- ════════════════════════════════ -->
+    <section class="section" id="contexto">
+      <div class="section-head">
+        <div class="section-num" style="background:linear-gradient(135deg,#ea580c,#c2410c);">🔍</div>
+        <div>
+          <h2>Contexto de Filtro y Contexto de Fila</h2>
+          <p>El concepto más importante de DAX — y el más mal entendido por principiantes</p>
+        </div>
+        <span class="section-badge badge-inter">Nivel 2 — Intermedio</span>
+      </div>
+
+      <div class="callout callout-info">
+        <i class="fas fa-brain"></i>
+        <div><strong>¿Por qué es tan importante?</strong> Casi todos los errores en DAX vienen de no entender cómo funciona el contexto. Si comprendes bien estos dos conceptos, CALCULATE se vuelve natural y podrás escribir cualquier medida.</div>
+      </div>
+
+      <div class="ctx-grid">
+        <div class="ctx-box filter">
+          <span class="ctx-icon">🔽</span>
+          <h4>Contexto de Filtro (Filter Context)</h4>
+          <p>Es el conjunto de filtros activos en un momento dado. Lo crean los <strong>segmentadores</strong>, los <strong>filtros de página</strong> y las <strong>filas/columnas de una matriz</strong> en el reporte.</p>
+          <p>Cuando calculas <code>[Total Ingresos]</code> en una fila de "Año = 2023", el contexto de filtro incluye ese año automáticamente.</p>
+          <div class="ctx-example">
+            Visual → Fila "2023" → FactSales filtra solo registros de 2023 → SUM calcula solo esos registros
+          </div>
+        </div>
+        <div class="ctx-box row">
+          <span class="ctx-icon">➡️</span>
+          <h4>Contexto de Fila (Row Context)</h4>
+          <p>Existe cuando DAX <strong>itera fila por fila</strong> sobre una tabla. Lo crean las funciones <strong>iteradoras</strong> (SUMX, AVERAGEX, RANKX, etc.) y las columnas calculadas.</p>
+          <p>Dentro de SUMX, en cada iteración, DAX "sabe" en qué fila está y puede acceder a sus columnas directamente.</p>
+          <div class="ctx-example">
+            SUMX(FactSales, [UnitPrice] * [SalesQuantity]) → En cada fila, lee UnitPrice y SalesQuantity de ESA fila
+          </div>
+        </div>
+      </div>
+
+      <h3 style="font-size:15px; font-weight:700; margin:24px 0 12px;"><i class="fas fa-magic" style="color:var(--c-accent)"></i> CALCULATE — La función que cambia el contexto</h3>
+      <p style="font-size:13px; color:var(--c-muted); margin-bottom:14px;">CALCULATE es la función más poderosa de DAX. Evalúa una expresión en un <strong>contexto de filtro modificado</strong>. Primero aplica los filtros que le indicas, luego ejecuta la medida.</p>
+
+      <div class="calc-flow">
+        <div class="cf-box cf-blue"><i class="fas fa-filter"></i><br>Contexto actual<br><small>Ej: Año=2023</small></div>
+        <div class="cf-arrow">→</div>
+        <div class="cf-box cf-purple"><i class="fas fa-magic"></i><br>CALCULATE<br><small>modifica filtros</small></div>
+        <div class="cf-arrow">→</div>
+        <div class="cf-box cf-green"><i class="fas fa-check"></i><br>Nuevo contexto<br><small>Ej: Año=2023 + Canal="Online"</small></div>
+        <div class="cf-arrow">→</div>
+        <div class="cf-box cf-blue"><i class="fas fa-calculator"></i><br>Medida evaluada<br><small>en nuevo contexto</small></div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="lang-badge"><i class="fas fa-code"></i> DAX — CALCULATE con ejemplos</span>
+          <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+        </div>
+        <pre><span class="cmt">-- 1. Ventas solo del canal Online</span>
+<span class="fn">Ventas Online</span> <span class="op">=</span>
+    <span class="fn">CALCULATE</span>(
+        [<span class="med">Total Ingresos</span>],
+        <span class="tbl">DimChannel</span>[<span class="col">ChannelName</span>] <span class="op">=</span> <span class="str">"Online"</span>
+    )
+
+<span class="cmt">-- 2. Ignorar el filtro de año (Total de TODOS los años)</span>
+<span class="fn">Total Ingresos (Todos los años)</span> <span class="op">=</span>
+    <span class="fn">CALCULATE</span>(
+        [<span class="med">Total Ingresos</span>],
+        <span class="fn">ALL</span>(<span class="tbl">DimDate</span>)
+    )
+
+<span class="cmt">-- 3. % de participación por producto respecto al total</span>
+<span class="fn">% Participación</span> <span class="op">=</span>
+    <span class="fn">DIVIDE</span>(
+        [<span class="med">Total Ingresos</span>],
+        <span class="fn">CALCULATE</span>([<span class="med">Total Ingresos</span>], <span class="fn">ALL</span>(<span class="tbl">DimProduct</span>)),
+        <span class="num">0</span>
+    )</pre>
+      </div>
+
+      <div class="callout callout-tip">
+        <i class="fas fa-lightbulb"></i>
+        <div><strong>Regla de oro:</strong> Las medidas (<code>[ ]</code>) no tienen contexto de fila automático. Si necesitas acceder a columnas directamente dentro de una medida, usa una función iteradora como <code>SUMX</code>, <code>AVERAGEX</code> o <code>CALCULATE</code> con FILTER. Las columnas calculadas sí tienen contexto de fila.</div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════ -->
+    <!-- SECCIÓN: MEDIDAS AVANZADAS     -->
+    <!-- ════════════════════════════════ -->
+    <section class="section" id="avanzadas">
+      <div class="section-head">
+        <div class="section-num" style="background:linear-gradient(135deg,#dc2626,#991b1b);">🚀</div>
+        <div>
+          <h2>Medidas Avanzadas</h2>
+          <p>Time intelligence, ranking, variables y análisis comparativo</p>
+        </div>
+        <span class="section-badge badge-adv">Nivel 3 — Avanzado</span>
+      </div>
+
+      <div class="callout callout-warn">
+        <i class="fas fa-calendar-check"></i>
+        <div><strong>Requisito previo:</strong> Todas las medidas de tiempo (<code>TOTALYTD</code>, <code>SAMEPERIODLASTYEAR</code>) requieren que <strong>DimDate esté marcada como tabla de fechas</strong> en Power BI. Sin esto, las funciones de tiempo intelligence no funcionan correctamente.</div>
+      </div>
+
+      <!-- M-ADV-1: YTD -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">📅</span>
+          <div><h3>Medida Avanzada 1 — Ingresos Acumulados YTD</h3></div>
+          <div class="tags"><span class="m-tag">TOTALYTD</span><span class="m-tag">Time Intel</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Acumula los ingresos desde el 1 de enero hasta la fecha seleccionada en el reporte. Requiere DimDate marcada como tabla de fechas.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">YTD Ingresos</span> <span class="op">=</span>
+    <span class="fn">TOTALYTD</span>(
+        [<span class="med">Total Ingresos</span>],
+        <span class="tbl">DimDate</span>[<span class="col">DateKey</span>]
+    )
+
+<span class="cmt">-- Equivalente con CALCULATE (más flexible):</span>
+<span class="fn">YTD Ingresos v2</span> <span class="op">=</span>
+    <span class="fn">CALCULATE</span>(
+        [<span class="med">Total Ingresos</span>],
+        <span class="fn">DATESYTD</span>(<span class="tbl">DimDate</span>[<span class="col">DateKey</span>])
+    )</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- M-ADV-2: LY comparison -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">🔄</span>
+          <div><h3>Medida Avanzada 2 — Ingresos Año Anterior y Crecimiento</h3></div>
+          <div class="tags"><span class="m-tag">SAMEPERIODLASTYEAR</span><span class="m-tag">DIVIDE</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Compara ingresos del período actual con el mismo período del año anterior y calcula el porcentaje de crecimiento.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="cmt">-- Ingresos del mismo período del año pasado</span>
+<span class="fn">Ingresos Año Anterior</span> <span class="op">=</span>
+    <span class="fn">CALCULATE</span>(
+        [<span class="med">Total Ingresos</span>],
+        <span class="fn">SAMEPERIODLASTYEAR</span>(<span class="tbl">DimDate</span>[<span class="col">DateKey</span>])
+    )
+
+<span class="cmt">-- % de crecimiento interanual (YoY)</span>
+<span class="fn">% Crecimiento YoY</span> <span class="op">=</span>
+    <span class="kw">VAR</span> <span class="col">IngresoActual</span>  <span class="op">=</span> [<span class="med">Total Ingresos</span>]
+    <span class="kw">VAR</span> <span class="col">IngresoAnterior</span> <span class="op">=</span> [<span class="med">Ingresos Año Anterior</span>]
+    <span class="kw">RETURN</span>
+        <span class="fn">DIVIDE</span>(
+            <span class="col">IngresoActual</span> <span class="op">-</span> <span class="col">IngresoAnterior</span>,
+            <span class="col">IngresoAnterior</span>,
+            <span class="num">0</span>
+        )
+<span class="cmt">-- Formatear como % en la sección Modelo → Herramientas de columna</span></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- M-ADV-3: RANKX -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">🏆</span>
+          <div><h3>Medida Avanzada 3 — Ranking de Productos</h3></div>
+          <div class="tags"><span class="m-tag">RANKX</span><span class="m-tag">ALL</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Clasifica cada producto del 1 al N según sus ingresos totales, ignorando cualquier filtro externo sobre DimProduct.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Rank Productos por Ingreso</span> <span class="op">=</span>
+    <span class="fn">RANKX</span>(
+        <span class="fn">ALL</span>(<span class="tbl">DimProduct</span>),         <span class="cmt">-- tabla: todos los productos</span>
+        [<span class="med">Total Ingresos</span>],         <span class="cmt">-- expresión a rankear</span>
+        ,                           <span class="cmt">-- valor actual (vacío = automático)</span>
+        <span class="fn">DESC</span>,                       <span class="cmt">-- orden descendente (1 = mayor ingreso)</span>
+        <span class="fn">Dense</span>                       <span class="cmt">-- sin saltar números (1,2,3 no 1,2,4)</span>
+    )
+
+<span class="cmt">-- Útil para mostrar solo el Top N en un visual</span>
+<span class="fn">Es Top 5</span> <span class="op">=</span>
+    <span class="fn">IF</span>([<span class="med">Rank Productos por Ingreso</span>] <span class="op">&lt;=</span> <span class="num">5</span>, <span class="str">"Top 5"</span>, <span class="str">"Otros"</span>)</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- M-ADV-4: VAR + SWITCH -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">🔁</span>
+          <div><h3>Medida Avanzada 4 — Título Dinámico con VAR y SWITCH</h3></div>
+          <div class="tags"><span class="m-tag">VAR</span><span class="m-tag">SWITCH</span><span class="m-tag">SELECTEDVALUE</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Genera un título que cambia según el segmentador activo. Ideal para dashboards dinámicos donde el usuario selecciona el período.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Titulo Dinamico</span> <span class="op">=</span>
+    <span class="kw">VAR</span> <span class="col">AñoSeleccionado</span> <span class="op">=</span> <span class="fn">SELECTEDVALUE</span>(<span class="tbl">DimDate</span>[<span class="col">CalendarYear</span>])
+    <span class="kw">VAR</span> <span class="col">CanalSeleccionado</span> <span class="op">=</span> <span class="fn">SELECTEDVALUE</span>(<span class="tbl">DimChannel</span>[<span class="col">ChannelName</span>])
+    <span class="kw">RETURN</span>
+        <span class="str">"Ingresos"</span>
+        <span class="op">&amp;</span> <span class="fn">IF</span>(<span class="fn">ISBLANK</span>(<span class="col">AñoSeleccionado</span>), <span class="str">" (Todos los años)"</span>,
+              <span class="str">" — Año "</span> <span class="op">&amp;</span> <span class="col">AñoSeleccionado</span>)
+        <span class="op">&amp;</span> <span class="fn">IF</span>(<span class="fn">ISBLANK</span>(<span class="col">CanalSeleccionado</span>), <span class="str">""</span>,
+              <span class="str">" | Canal: "</span> <span class="op">&amp;</span> <span class="col">CanalSeleccionado</span>)
+
+<span class="cmt">-- Uso: en un visual de tarjeta, cambia el título con SWITCH</span>
+<span class="fn">Clasificacion Margen</span> <span class="op">=</span>
+    <span class="kw">VAR</span> <span class="col">Margen</span> <span class="op">=</span> [<span class="med">% Margen Bruto</span>]
+    <span class="kw">RETURN</span>
+        <span class="fn">SWITCH</span>(<span class="kw">TRUE</span>(),
+            <span class="col">Margen</span> <span class="op">&gt;=</span> <span class="num">0.4</span>, <span class="str">"🟢 Excelente"</span>,
+            <span class="col">Margen</span> <span class="op">&gt;=</span> <span class="num">0.2</span>, <span class="str">"🟡 Aceptable"</span>,
+            <span class="col">Margen</span> <span class="op">&gt;=</span> <span class="num">0</span>,   <span class="str">"🔴 Bajo"</span>,
+            <span class="str">"⚫ Sin datos"</span>
+        )</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- M-ADV-5: Margen % -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">📊</span>
+          <div><h3>Medida Avanzada 5 — Margen Bruto %</h3></div>
+          <div class="tags"><span class="m-tag">DIVIDE</span><span class="m-tag">VAR</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Calcula el porcentaje de ganancia sobre los ingresos. Usando variables (VAR) para mayor legibilidad y eficiencia — evita calcular [Total Ingresos] dos veces.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">% Margen Bruto</span> <span class="op">=</span>
+    <span class="kw">VAR</span> <span class="col">Ingresos</span>  <span class="op">=</span> [<span class="med">Total Ingresos</span>]
+    <span class="kw">VAR</span> <span class="col">Costo</span>     <span class="op">=</span> [<span class="med">Total Costo</span>]
+    <span class="kw">VAR</span> <span class="col">Utilidad</span>  <span class="op">=</span> <span class="col">Ingresos</span> <span class="op">-</span> <span class="col">Costo</span>
+    <span class="kw">RETURN</span>
+        <span class="fn">DIVIDE</span>(<span class="col">Utilidad</span>, <span class="col">Ingresos</span>, <span class="num">0</span>)
+
+<span class="cmt">-- Formatear la medida como Porcentaje en la cinta:
+-- Herramientas de medida → Formato → Porcentaje</span></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- M-ADV-6: TOPN -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">⭐</span>
+          <div><h3>Medida Avanzada 6 — Ingresos de los Top 5 Productos</h3></div>
+          <div class="tags"><span class="m-tag">TOPN</span><span class="m-tag">CALCULATE</span><span class="m-tag">SUMX</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Suma los ingresos únicamente de los 5 productos que más venden, sin importar qué filtro esté activo en el reporte.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Ingresos Top 5 Productos</span> <span class="op">=</span>
+    <span class="fn">CALCULATE</span>(
+        [<span class="med">Total Ingresos</span>],
+        <span class="fn">TOPN</span>(
+            <span class="num">5</span>,
+            <span class="fn">ALL</span>(<span class="tbl">DimProduct</span>),
+            [<span class="med">Total Ingresos</span>],
+            <span class="fn">DESC</span>
+        )
+    )
+
+<span class="cmt">-- % que representan los Top 5 del total</span>
+<span class="fn">% Concentración Top 5</span> <span class="op">=</span>
+    <span class="fn">DIVIDE</span>(
+        [<span class="med">Ingresos Top 5 Productos</span>],
+        <span class="fn">CALCULATE</span>([<span class="med">Total Ingresos</span>], <span class="fn">ALL</span>(<span class="tbl">DimProduct</span>)),
+        <span class="num">0</span>
+    )</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- M-ADV-7: Moving Average -->
+      <div class="measure-card">
+        <div class="measure-head">
+          <span class="icon">📈</span>
+          <div><h3>Medida Avanzada 7 — Media Móvil de 3 Meses</h3></div>
+          <div class="tags"><span class="m-tag">DATESINPERIOD</span><span class="m-tag">AVERAGEX</span></div>
+        </div>
+        <div class="measure-body">
+          <p class="measure-desc">Calcula el promedio de ingresos de los últimos 3 meses. Suaviza fluctuaciones estacionales y revela tendencias reales.</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="lang-badge"><i class="fas fa-code"></i> DAX</span>
+              <button class="copy-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <pre><span class="fn">Media Móvil 3M</span> <span class="op">=</span>
+    <span class="fn">AVERAGEX</span>(
+        <span class="fn">DATESINPERIOD</span>(
+            <span class="tbl">DimDate</span>[<span class="col">DateKey</span>],
+            <span class="fn">LASTDATE</span>(<span class="tbl">DimDate</span>[<span class="col">DateKey</span>]),
+            <span class="op">-</span><span class="num">3</span>,
+            <span class="fn">MONTH</span>
+        ),
+        <span class="fn">CALCULATE</span>([<span class="med">Total Ingresos</span>])
+    )
+<span class="cmt">-- Muestra el promedio mensual de los últimos 3 meses</span></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════ -->
+    <!-- SECCIÓN: BUENAS PRÁCTICAS      -->
+    <!-- ════════════════════════════════ -->
+    <section class="section" id="buenas-practicas">
+      <div class="section-head">
+        <div class="section-num" style="background:linear-gradient(135deg,#16a34a,#166534);">✅</div>
+        <div>
+          <h2>Buenas Prácticas DAX</h2>
+          <p>Hábitos que distinguen a los analistas expertos de los principiantes</p>
+        </div>
+        <span class="section-badge badge-inter">Profesional</span>
+      </div>
+
+      <div class="bp-grid">
+        <div class="bp-card">
+          <h5>🗂️ Siempre crea una tabla de medidas</h5>
+          <p>Crea una tabla vacía (<strong>Inicio → Escribir datos</strong>) llamada <code>_Medidas</code> y organiza todas tus medidas DAX en ella. Mantiene el modelo limpio y las medidas separadas de las tablas de datos.</p>
+          <span class="bp-tag">📁 Organización</span>
+        </div>
+        <div class="bp-card">
+          <h5>➗ Usa DIVIDE en lugar de /</h5>
+          <p>Nunca dividas con <code>/</code> directamente. Usa <code>DIVIDE(Numerador, Denominador, 0)</code>. El tercer parámetro es el valor alternativo cuando el denominador es cero, evitando errores en el reporte.</p>
+          <span class="bp-tag">🛡️ Robustez</span>
+        </div>
+        <div class="bp-card">
+          <h5>📐 Usa variables (VAR) para legibilidad</h5>
+          <p>Cuando una expresión se repite, guárdala en una <code>VAR</code>. Además de hacer el código más legible, DAX evalúa la variable una sola vez, lo que puede mejorar el rendimiento en modelos grandes.</p>
+          <span class="bp-tag">⚡ Rendimiento</span>
+        </div>
+        <div class="bp-card">
+          <h5>📅 Marca DimDate como tabla de fechas</h5>
+          <p>En la vista de modelo, selecciona DimDate → <strong>Herramientas de tabla → Marca como tabla de fechas</strong> → selecciona <code>DateKey</code>. Sin este paso, TOTALYTD y SAMEPERIODLASTYEAR no funcionan.</p>
+          <span class="bp-tag">🗓️ Time Intelligence</span>
+        </div>
+        <div class="bp-card">
+          <h5>🏷️ Nombra medidas con contexto</h5>
+          <p>Usa nombres que incluyan unidad o tipo: <code>Total Ingresos $</code>, <code>% Margen Bruto</code>, <code>YTD Ventas</code>. Evita nombres genéricos como "Medida1" o "Total". Los buenos nombres son autodocumentados.</p>
+          <span class="bp-tag">📝 Convenciones</span>
+        </div>
+        <div class="bp-card">
+          <h5>↔️ Evita relaciones bidireccionales</h5>
+          <p>A menos que sea imprescindible, mantén todas las relaciones con dirección de filtro <strong>única</strong> (de dimensión a hechos). Las relaciones bidireccionales pueden causar resultados inesperados y reducir el rendimiento.</p>
+          <span class="bp-tag">🔗 Modelado</span>
+        </div>
+        <div class="bp-card">
+          <h5>📊 Formatea siempre tus medidas</h5>
+          <p>Después de crear cada medida, ve a <strong>Herramientas de medida → Formato</strong> y asigna el formato correcto: moneda ($), porcentaje (%), número entero, decimal. Un reporte profesional siempre tiene formatos consistentes.</p>
+          <span class="bp-tag">🎨 Presentación</span>
+        </div>
+        <div class="bp-card">
+          <h5>🔬 Prueba medidas con tablas simples</h5>
+          <p>Antes de usar una medida en un gráfico complejo, pruébala en una <strong>Tabla simple</strong> con una dimensión a la vez. Verifica que los números sean correctos antes de agregar visualización.</p>
+          <span class="bp-tag">🧪 Testing</span>
+        </div>
+        <div class="bp-card">
+          <h5>💡 Comenta tu código DAX</h5>
+          <p>Usa <code>--</code> para comentarios de línea y <code>/* */</code> para bloques. Explica el "por qué" de la lógica, no el "qué". Tus futuros yo y compañeros te lo agradecerán.</p>
+          <span class="bp-tag">📖 Documentación</span>
+        </div>
+        <div class="bp-card">
+          <h5>🔑 Entiende la dirección de los filtros</h5>
+          <p>En un Esquema Estrella, los filtros fluyen siempre de las dimensiones hacia los hechos. Si filtras <code>DimProduct</code> por categoría, ese filtro "cruza" automáticamente a <code>FactSales</code>. Nunca al revés.</p>
+          <span class="bp-tag">🎯 Conceptual</span>
+        </div>
+        <div class="bp-card">
+          <h5>🚫 No uses columnas calculadas para lo que hacen las medidas</h5>
+          <p>Las columnas calculadas se calculan al cargar el modelo (ocupan memoria). Las medidas se calculan al consultar (son dinámicas). Si el cálculo depende del contexto del reporte, siempre usa medida.</p>
+          <span class="bp-tag">⚡ Rendimiento</span>
+        </div>
+        <div class="bp-card">
+          <h5>📐 Aprende a leer el Plan de Consulta DAX</h5>
+          <p>Cuando una medida es lenta, usa <strong>DAX Studio</strong> (gratis) para analizar el plan de ejecución. Es la herramienta favorita de los profesionales para optimizar modelos de datos grandes.</p>
+          <span class="bp-tag">🔧 Herramientas</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════ -->
+    <!-- REFERENCIA RÁPIDA              -->
+    <!-- ════════════════════════════════ -->
+    <section class="section" id="referencia">
+      <div class="section-head">
+        <div class="section-num" style="background:linear-gradient(135deg,#374151,#1f2937);">📖</div>
+        <div>
+          <h2>Referencia Rápida DAX</h2>
+          <p>Las funciones más usadas con ejemplos del proyecto Contoso</p>
+        </div>
+      </div>
+
+      <div class="ref-grid">
+        <div class="ref-card">
+          <h5>Agregación</h5>
+          <div class="ref-row"><code class="ref-col" style="min-width:90px">SUM()</code><span class="ref-desc">Suma columna → <code>SUM(FactSales[SalesAmount])</code></span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:90px">SUMX()</code><span class="ref-desc">Suma expresión fila a fila → <code>SUMX(FactSales, [UnitPrice]*[SalesQuantity])</code></span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:90px">AVERAGE()</code><span class="ref-desc">Promedio → <code>AVERAGE(FactSales[UnitPrice])</code></span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:90px">MAX() / MIN()</code><span class="ref-desc">Máximo o mínimo de una columna</span></div>
+        </div>
+        <div class="ref-card">
+          <h5>Conteo</h5>
+          <div class="ref-row"><code class="ref-col" style="min-width:110px">COUNTROWS()</code><span class="ref-desc">Filas de tabla → <code>COUNTROWS(FactSales)</code></span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:110px">COUNT()</code><span class="ref-desc">Valores numéricos no vacíos</span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:110px">DISTINCTCOUNT()</code><span class="ref-desc">Valores únicos → <code>DISTINCTCOUNT(FactSales[StoreKey])</code></span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:110px">DIVIDE()</code><span class="ref-desc">División segura (evita /0) → <code>DIVIDE([Util],[Ingr],0)</code></span></div>
+        </div>
+        <div class="ref-card">
+          <h5>Filtro y Contexto</h5>
+          <div class="ref-row"><code class="ref-col" style="min-width:100px">CALCULATE()</code><span class="ref-desc">Cambia contexto → <code>CALCULATE([Total],[Canal]="Online")</code></span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:100px">FILTER()</code><span class="ref-desc">Filtra tabla → <code>FILTER(FactSales,[SalesAmount]>1000)</code></span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:100px">ALL()</code><span class="ref-desc">Ignora filtros actuales</span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:100px">RELATED()</code><span class="ref-desc">Trae valor de tabla relacionada</span></div>
+        </div>
+        <div class="ref-card">
+          <h5>Time Intelligence</h5>
+          <div class="ref-row"><code class="ref-col" style="min-width:120px">TOTALYTD()</code><span class="ref-desc">Acumulado del año</span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:120px">TOTALMTD()</code><span class="ref-desc">Acumulado del mes</span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:120px">SAMEPERIODLASTYEAR()</code><span class="ref-desc">Mismo período año anterior</span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:120px">DATEADD()</code><span class="ref-desc">Desplaza período → <code>DATEADD(DateKey,-1,MONTH)</code></span></div>
+        </div>
+        <div class="ref-card">
+          <h5>Lógica</h5>
+          <div class="ref-row"><code class="ref-col" style="min-width:80px">IF()</code><span class="ref-desc">Condición → <code>IF([Margen]>0.3,"Alto","Bajo")</code></span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:80px">SWITCH()</code><span class="ref-desc">Múltiples condiciones</span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:80px">ISBLANK()</code><span class="ref-desc">Verifica si valor está vacío</span></div>
+        </div>
+        <div class="ref-card">
+          <h5>Texto y Formato</h5>
+          <div class="ref-row"><code class="ref-col" style="min-width:90px">FORMAT()</code><span class="ref-desc">Formatea valor → <code>FORMAT([Ing],"$#,##0")</code></span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:90px">CONCATENATE()</code><span class="ref-desc">Une textos</span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:90px">SELECTEDVALUE()</code><span class="ref-desc">Valor del segmentador activo</span></div>
+          <div class="ref-row"><code class="ref-col" style="min-width:90px">UNICHAR()</code><span class="ref-desc">Inserta carácter especial/emoji</span></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-author">
+    <div class="footer-avatar">JT</div>
+    <div>
+      <div class="footer-name">Johan Tapia, PhD</div>
+      <div class="footer-title">Data Analytics · Power BI Educator · Business Intelligence</div>
+    </div>
+  </div>
+  <div class="footer-links">
+    <a href="https://www.linkedin.com/in/johan-tapia-192183281/" target="_blank" rel="noopener" class="footer-link">
+      <i class="fab fa-linkedin" style="color:#0a66c2;"></i> LinkedIn
+    </a>
+    <a href="https://drive.google.com/uc?export=download&id=1hL6pHJgMURBiwcI8IlLwKjki-QZkPyYq" target="_blank" rel="noopener" class="footer-link">
+      <i class="fas fa-database" style="color:#16a34a;"></i> Descargar Base de Datos
+    </a>
+    <a href="https://learn.microsoft.com/es-es/dax/" target="_blank" rel="noopener" class="footer-link">
+      <i class="fab fa-microsoft" style="color:#0078d4;"></i> DAX Reference
+    </a>
+    <a href="https://powerbi.microsoft.com/es-es/desktop/" target="_blank" rel="noopener" class="footer-link">
+      <i class="fas fa-download" style="color:#f2c811;"></i> Power BI Desktop
+    </a>
+  </div>
+  <p class="footer-copy">© 2026 Johan Tapia, PhD · Contenido educativo libre de uso · <a href="https://learn.microsoft.com/es-es/dax/" target="_blank" rel="noopener" style="color:inherit;opacity:.7;">DAX Reference</a></p>
+</footer>
+
+<!-- Back to top -->
+<button class="back-to-top" id="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Volver arriba">
+  <i class="fas fa-arrow-up"></i>
+</button>
+
+<script>
+// ── Progress bar ──
+window.addEventListener('scroll', () => {
+  const el = document.getElementById('progress-bar');
+  const total = document.body.scrollHeight - window.innerHeight;
+  const pct = total > 0 ? (window.scrollY / total) * 100 : 0;
+  el.style.width = pct + '%';
+  // Back to top
+  document.getElementById('back-top').classList.toggle('show', window.scrollY > 400);
+});
+
+// ── Dark mode ──
+const toggle = document.getElementById('theme-toggle');
+const html = document.documentElement;
+const saved = localStorage.getItem('theme') || 'light';
+html.setAttribute('data-theme', saved);
+toggle.querySelector('i').className = saved === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+
+toggle.addEventListener('click', () => {
+  const cur = html.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  toggle.querySelector('i').className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+});
+
+// ── Active TOC on scroll ──
+const sections = document.querySelectorAll('.section');
+const tocLinks = document.querySelectorAll('.toc-item');
+const navLinks = document.querySelectorAll('.topbar-nav-link');
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const id = e.target.id;
+      tocLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#'+id));
+      navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#'+id));
+      e.target.classList.add('visible');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+
+sections.forEach(s => observer.observe(s));
+
+// ── Reveal on scroll ──
+const revealObs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.08 });
+sections.forEach(s => revealObs.observe(s));
+
+// ── Copy code ──
+function copyCode(btn) {
+  const pre = btn.closest('.code-wrap').querySelector('pre');
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.innerHTML = '<i class="fas fa-check"></i> Copiado';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.innerHTML = '<i class="fas fa-copy"></i> Copiar';
+      btn.classList.remove('copied');
+    }, 2000);
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    btn.innerHTML = '<i class="fas fa-check"></i> Copiado';
+    setTimeout(() => { btn.innerHTML = '<i class="fas fa-copy"></i> Copiar'; }, 2000);
+  });
+}
+
+// ── Smooth anchor scroll (offset for topbar) ──
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) {
+      e.preventDefault();
+      const y = target.getBoundingClientRect().top + window.scrollY - 72;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+  });
+});
+
+// ── Hero Canvas Particle System ──
+(function() {
+  const canvas = document.getElementById('hero-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let particles = [], animId;
+
+  function resize() {
+    canvas.width  = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+  }
+
+  function Particle() {
+    this.reset();
+  }
+  Particle.prototype.reset = function() {
+    this.x  = Math.random() * canvas.width;
+    this.y  = Math.random() * canvas.height;
+    this.vx = (Math.random() - 0.5) * 0.6;
+    this.vy = (Math.random() - 0.5) * 0.6;
+    this.r  = Math.random() * 2.5 + 0.5;
+    this.a  = Math.random() * 0.45 + 0.05;
+  };
+  Particle.prototype.update = function() {
+    this.x += this.vx;
+    this.y += this.vy;
+    if (this.x < -10) this.x = canvas.width + 10;
+    if (this.x > canvas.width  + 10) this.x = -10;
+    if (this.y < -10) this.y = canvas.height + 10;
+    if (this.y > canvas.height + 10) this.y = -10;
+  };
+
+  function init(n) {
+    particles = Array.from({length: n}, () => new Particle());
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const len = particles.length;
+    for (let i = 0; i < len; i++) {
+      const p = particles[i];
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${p.a})`;
+      ctx.fill();
+      p.update();
+    }
+    // Draw connections
+    for (let i = 0; i < len - 1; i++) {
+      for (let j = i + 1; j < len; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 110) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(255,255,255,${0.12 * (1 - dist / 110)})`;
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+        }
+      }
+    }
+    animId = requestAnimationFrame(draw);
+  }
+
+  resize();
+  init(55);
+  draw();
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      cancelAnimationFrame(animId);
+      resize();
+      init(55);
+      draw();
+    }, 200);
+  });
+
+  // Pause when page is hidden to save resources
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelAnimationFrame(animId);
+    else draw();
+  });
+})();
+
+// ── Animated Stats Counters ──
+(function() {
+  const statEls = document.querySelectorAll('[data-count]');
+  if (!statEls.length) return;
+
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+  function animateCounter(el, target, duration) {
+    const start = performance.now();
+    const suffix = el.dataset.suffix || '';
+    function step(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const value = Math.round(easeOutCubic(progress) * target);
+      el.textContent = value + suffix;
+      if (progress < 1) requestAnimationFrame(step);
+      else el.textContent = target + suffix;
+    }
+    requestAnimationFrame(step);
+  }
+
+  const counterObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting && !e.target.dataset.animated) {
+        e.target.dataset.animated = '1';
+        animateCounter(e.target, parseInt(e.target.dataset.count), 1400);
+      }
+    });
+  }, { threshold: 0.5 });
+
+  statEls.forEach(el => counterObs.observe(el));
+})();
+
+// ── Mobile Hamburger Nav ──
+const hamburger = document.getElementById('hamburger');
+const mobNav    = document.getElementById('mob-nav');
+const mobOverlay = document.getElementById('mob-overlay');
+
+function openMobileNav() {
+  hamburger.classList.add('open');
+  mobNav.classList.add('show');
+  mobOverlay.classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeMobileNav() {
+  hamburger.classList.remove('open');
+  mobNav.classList.remove('show');
+  mobOverlay.classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+hamburger.addEventListener('click', () => {
+  if (mobNav.classList.contains('show')) closeMobileNav();
+  else openMobileNav();
+});
+mobOverlay.addEventListener('click', closeMobileNav);
+
+// ── Keyboard Shortcuts ──
+const kbdToggle = document.getElementById('kbd-toggle');
+const kbdHint   = document.getElementById('kbd-hint');
+
+kbdToggle.addEventListener('click', () => {
+  kbdHint.classList.toggle('show');
+});
+
+document.addEventListener('keydown', e => {
+  // Skip if user is typing in an input
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  const key = e.key.toLowerCase();
+  if (key === 'd') {
+    toggle.click();
+  } else if (key === 't') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (key === 'm') {
+    if (mobNav.classList.contains('show')) closeMobileNav();
+    else openMobileNav();
+  } else if (key === 'escape') {
+    closeMobileNav();
+    kbdHint.classList.remove('show');
+  }
+});
+
+// Hide kbd hint on outside click
+document.addEventListener('click', e => {
+  if (!kbdHint.contains(e.target) && e.target !== kbdToggle) {
+    kbdHint.classList.remove('show');
+  }
+});
+</script>
+</body>
+</html>
